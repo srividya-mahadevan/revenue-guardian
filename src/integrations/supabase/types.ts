@@ -14,7 +14,239 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      accounts: {
+        Row: {
+          arr_usd: number
+          cohort: string
+          created_at: string
+          csm: string | null
+          health_score: number
+          id: string
+          industry: string | null
+          name: string
+        }
+        Insert: {
+          arr_usd?: number
+          cohort?: string
+          created_at?: string
+          csm?: string | null
+          health_score?: number
+          id: string
+          industry?: string | null
+          name: string
+        }
+        Update: {
+          arr_usd?: number
+          cohort?: string
+          created_at?: string
+          csm?: string | null
+          health_score?: number
+          id?: string
+          industry?: string | null
+          name?: string
+        }
+        Relationships: []
+      }
+      attribution_metrics: {
+        Row: {
+          computed_at: string
+          control_arr_usd: number
+          control_recovery_rate: number
+          id: string
+          incremental_arr_usd: number
+          period_label: string
+          treatment_arr_usd: number
+          treatment_recovery_rate: number
+        }
+        Insert: {
+          computed_at?: string
+          control_arr_usd: number
+          control_recovery_rate: number
+          id: string
+          incremental_arr_usd: number
+          period_label: string
+          treatment_arr_usd: number
+          treatment_recovery_rate: number
+        }
+        Update: {
+          computed_at?: string
+          control_arr_usd?: number
+          control_recovery_rate?: number
+          id?: string
+          incremental_arr_usd?: number
+          period_label?: string
+          treatment_arr_usd?: number
+          treatment_recovery_rate?: number
+        }
+        Relationships: []
+      }
+      playbooks: {
+        Row: {
+          active: boolean
+          channel: string
+          created_at: string
+          default_bounty_pct: number
+          description: string | null
+          id: string
+          name: string
+          trigger_type: string
+        }
+        Insert: {
+          active?: boolean
+          channel: string
+          created_at?: string
+          default_bounty_pct?: number
+          description?: string | null
+          id: string
+          name: string
+          trigger_type: string
+        }
+        Update: {
+          active?: boolean
+          channel?: string
+          created_at?: string
+          default_bounty_pct?: number
+          description?: string | null
+          id?: string
+          name?: string
+          trigger_type?: string
+        }
+        Relationships: []
+      }
+      recovery_actions: {
+        Row: {
+          account_id: string
+          bounty_amount_usd: number
+          bounty_pct: number
+          completed_at: string | null
+          created_at: string
+          id: string
+          playbook_id: string | null
+          recovered: boolean
+          signal_id: string
+          status: string
+        }
+        Insert: {
+          account_id: string
+          bounty_amount_usd?: number
+          bounty_pct?: number
+          completed_at?: string | null
+          created_at?: string
+          id: string
+          playbook_id?: string | null
+          recovered?: boolean
+          signal_id: string
+          status?: string
+        }
+        Update: {
+          account_id?: string
+          bounty_amount_usd?: number
+          bounty_pct?: number
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          playbook_id?: string | null
+          recovered?: boolean
+          signal_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recovery_actions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recovery_actions_playbook_id_fkey"
+            columns: ["playbook_id"]
+            isOneToOne: false
+            referencedRelation: "playbooks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recovery_actions_signal_id_fkey"
+            columns: ["signal_id"]
+            isOneToOne: false
+            referencedRelation: "signals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sent_log: {
+        Row: {
+          channel: string
+          event: string
+          id: string
+          occurred_at: string
+          recovery_action_id: string
+        }
+        Insert: {
+          channel: string
+          event: string
+          id: string
+          occurred_at?: string
+          recovery_action_id: string
+        }
+        Update: {
+          channel?: string
+          event?: string
+          id?: string
+          occurred_at?: string
+          recovery_action_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sent_log_recovery_action_id_fkey"
+            columns: ["recovery_action_id"]
+            isOneToOne: false
+            referencedRelation: "recovery_actions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signals: {
+        Row: {
+          account_id: string
+          description: string
+          detected_at: string
+          id: string
+          resolved: boolean
+          severity: string
+          signal_type: string
+          urgency_score: number
+        }
+        Insert: {
+          account_id: string
+          description: string
+          detected_at?: string
+          id: string
+          resolved?: boolean
+          severity: string
+          signal_type: string
+          urgency_score?: number
+        }
+        Update: {
+          account_id?: string
+          description?: string
+          detected_at?: string
+          id?: string
+          resolved?: boolean
+          severity?: string
+          signal_type?: string
+          urgency_score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signals_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
