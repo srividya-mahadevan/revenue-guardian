@@ -98,7 +98,12 @@ export function RecoveryQueue() {
           const account = (a as any).accounts;
           const playbook = (a as any).playbooks;
           const signal = (a as any).signals;
-          const status = (overrides[a.id] ?? (a.status as Status)) || "queued";
+          const rawStatus = overrides[a.id] ?? a.status;
+          const status: Status = (statusOrder as string[]).includes(rawStatus as string)
+            ? (rawStatus as Status)
+            : a.recovered
+              ? "replied"
+              : "queued";
           const isQueued = status === "queued";
           return (
             <div
