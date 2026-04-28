@@ -5,14 +5,15 @@ import { useSignals } from "@/hooks/useSignals";
 import { decayedScore, urgencyColor, urgencyLevel, timeAgo } from "@/lib/urgency";
 import { CohortBadge } from "./CohortBadge";
 import { AlertTriangle } from "lucide-react";
+import { HelpTooltip } from "./HelpTooltip";
 
 export function SignalsFeed() {
-  const { data: signals, isLoading } = useSignals();
+  const { data: signals, isLoading, isError } = useSignals();
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex items-start justify-between gap-3">
           <div>
             <CardTitle className="text-lg flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-primary" />
@@ -20,6 +21,9 @@ export function SignalsFeed() {
             </CardTitle>
             <CardDescription>Risk events Fidion is currently monitoring</CardDescription>
           </div>
+          <HelpTooltip title="What are Live Signals?">
+            Signals are early warnings that revenue may be at risk. The urgency score combines severity and recency, so fresh critical events rise to the top.
+          </HelpTooltip>
           <Badge variant="secondary">{signals?.length ?? 0} active</Badge>
         </div>
       </CardHeader>
@@ -34,6 +38,9 @@ export function SignalsFeed() {
         {!isLoading && signals?.length === 0 && (
           <p className="text-sm text-muted-foreground py-6 text-center">No active signals.</p>
         )}
+        {isError && (
+          <p className="text-sm text-muted-foreground py-6 text-center">Signals could not load right now.</p>
+        )}
         {signals?.map((signal) => {
           const score = decayedScore(signal.urgency_score, signal.detected_at);
           const level = urgencyLevel(score);
@@ -47,7 +54,7 @@ export function SignalsFeed() {
                 <div className="flex items-center gap-2 mb-1">
                   <span className="font-medium text-sm truncate">{account?.name ?? signal.account_id}</span>
                   {account?.cohort && <CohortBadge cohort={account.cohort} />}
-                  <Badge variant="outline" className="text-[10px]">{signal.signal_type}</Badge>
+                  <Badge variant="outline" className="text-[10px]">Risk type: {signal.signal_type}</Badge>
                 </div>
                 <p className="text-xs text-muted-foreground truncate">{signal.description}</p>
               </div>
