@@ -1,5 +1,6 @@
-import { LayoutDashboard, Settings as SettingsIcon, Activity } from "lucide-react";
+import { LayoutDashboard, Settings as SettingsIcon, Activity, AlertTriangle, ClipboardList, PlayCircle, Target, Users, Workflow } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
+import { useLocation } from "react-router-dom";
 import {
   Sidebar,
   SidebarContent,
@@ -13,13 +14,20 @@ import {
 } from "@/components/ui/sidebar";
 
 const items = [
-  { title: "Command Center", url: "/", icon: LayoutDashboard },
+  { title: "Overview", url: "/", icon: LayoutDashboard },
+  { title: "Live Signals", url: "/signals", icon: AlertTriangle },
+  { title: "Recovery Queue", url: "/recovery", icon: ClipboardList },
+  { title: "Playbooks", url: "/playbooks", icon: Workflow },
+  { title: "Attribution", url: "/attribution", icon: Target },
+  { title: "Accounts & Cohorts", url: "/accounts", icon: Users },
+  { title: "Demo Mode", url: "/demo", icon: PlayCircle },
   { title: "Settings", url: "/settings", icon: SettingsIcon },
 ];
 
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
+  const location = useLocation();
 
   return (
     <Sidebar collapsible="icon">
@@ -41,7 +49,7 @@ export function AppSidebar() {
             <SidebarMenu>
               {items.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
+                  <SidebarMenuButton asChild isActive={location.pathname === item.url} tooltip={collapsed ? item.title : undefined}>
                     <NavLink
                       to={item.url}
                       end
