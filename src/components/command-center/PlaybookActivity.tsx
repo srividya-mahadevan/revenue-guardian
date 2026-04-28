@@ -4,21 +4,33 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePlaybookActivity } from "@/hooks/usePlaybookActivity";
 import { Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HelpTooltip } from "./HelpTooltip";
 
 export function PlaybookActivity() {
-  const { data, isLoading } = usePlaybookActivity();
+  const { data, isLoading, isError } = usePlaybookActivity();
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Workflow className="h-4 w-4 text-primary" />
-          Playbook Activity
-        </CardTitle>
-        <CardDescription>Per-playbook funnel across the recovery pipeline</CardDescription>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Workflow className="h-4 w-4 text-primary" />
+              Playbook Activity
+            </CardTitle>
+            <CardDescription>Per-playbook funnel across the recovery pipeline</CardDescription>
+          </div>
+          <HelpTooltip title="What is a playbook?">
+            A playbook is a repeatable recovery workflow for a specific kind of risk, such as usage drop or renewal risk. The bars show how far actions moved through the funnel.
+          </HelpTooltip>
+        </div>
       </CardHeader>
       <CardContent className="space-y-2">
         {isLoading && <Skeleton className="h-32 w-full" />}
+        {isError && <p className="text-sm text-muted-foreground py-6 text-center">Playbook activity could not load.</p>}
+        {!isLoading && !isError && data?.length === 0 && (
+          <p className="text-sm text-muted-foreground py-6 text-center">No playbook activity yet.</p>
+        )}
         {data?.map((pb) => {
           const stages = [
             { label: "Queued", value: pb.queued },
