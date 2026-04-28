@@ -5,21 +5,30 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useAttributionWithDollars } from "@/hooks/useAttributionWithDollars";
 import { formatPct, formatUSD } from "@/lib/urgency";
 import { TrendingUp, Info } from "lucide-react";
+import { HelpTooltip } from "./HelpTooltip";
 
 export function AttributionAudit() {
-  const { data, isLoading } = useAttributionWithDollars();
+  const { data, isLoading, isError } = useAttributionWithDollars();
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-primary" />
-          Attribution Audit
-        </CardTitle>
-        <CardDescription>Treatment vs. control cohort performance</CardDescription>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-primary" />
+              Attribution Audit
+            </CardTitle>
+            <CardDescription>Treatment vs. control cohort performance</CardDescription>
+          </div>
+          <HelpTooltip title="What is attribution?">
+            Attribution compares accounts using Fidion against a control group. The goal is to estimate revenue Fidion actually helped recover, not revenue that may have recovered anyway.
+          </HelpTooltip>
+        </div>
       </CardHeader>
       <CardContent className="space-y-3">
         {isLoading && <Skeleton className="h-40 w-full" />}
+        {isError && <p className="text-sm text-muted-foreground py-6 text-center">Attribution metrics could not load.</p>}
         {!isLoading && data && (
           <>
             <div className="grid grid-cols-2 gap-3">
@@ -36,6 +45,9 @@ export function AttributionAudit() {
             </div>
 
             <div className="rounded-md border border-primary/20 bg-primary/5 p-3 space-y-2">
+              <p className="text-xs text-muted-foreground">
+                Formula: (treatment recovery rate − control recovery rate) × treatment ARR at risk.
+              </p>
               <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">Net lift attributable to Fidion</span>
                 <Badge className="bg-primary/15 text-primary border-primary/30 border">
