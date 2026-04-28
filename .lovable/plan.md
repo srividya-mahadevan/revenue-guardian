@@ -1,39 +1,144 @@
-# Build Plan: Fidion Command Center (Steps 2–4, no pauses)
+## Plan: make the app easier to understand and add a demo version
 
-Step 1 (migrations + seed) is already complete. On approval, I'll execute Steps 2, 3, and 4 back-to-back in one continuous build with no further check-ins.
+I’ll make the Command Center self-explanatory by adding hoverable question-mark help to each section, expanding the left menu into clearer sections, and adding a dedicated demo mode.
 
-## Step 2 — Hooks & Utilities
+### 1. Restore visibility and prevent blank screens
 
-- `src/lib/urgency.ts` — urgency scoring helpers, severity → score mapping, time-decay, formatters (`formatUSD`, `formatARR`).
-- `src/lib/attribution.ts` — pure math: `incrementalARR(treatmentRate, controlRate, treatmentARR)`, confidence band.
-- `src/hooks/useAccounts.ts`, `useSignals.ts`, `useRecoveryActions.ts`, `useSentLog.ts`, `usePlaybooks.ts` — typed Supabase queries via React Query.
-- `src/hooks/useAttributionWithDollars.ts` — joins `attribution_metrics` with computed incremental ARR (last 30d).
-- `src/hooks/usePlaybookActivity.ts` — aggregates recovery_actions + sent_log per playbook (sent / opened / replied / recovered).
+Before adding the clarity improvements, I’ll make sure the app can’t go blank from one bad data value.
 
-## Step 3 — Component Updates (extend existing Command Center)
+- Harden the recovery status logic so values like `recovered` or any unexpected future status do not crash the page.
+- Add a simple app-level fallback screen so if a component errors, the user sees a helpful message instead of nothing.
+- Add visible loading, empty, and error states to the main dashboard cards.
 
-Build the Command Center shell on `/` (`src/pages/Index.tsx`) using the existing design system + shadcn sidebar. All pieces are components under `src/components/command-center/`:
+### 2. Add question-mark help icons to every major section
 
-- `AppSidebar.tsx` — nav: Command Center, Settings.
-- `SignalsFeed.tsx` — live signals list with urgency score badges.
-- `RecoveryQueue.tsx` — actions table with status progression `queued → delivered → opened → replied`; "Execute Recovery" button shows toast: *"Fidion is monitoring for engagement and will adapt if needed."*
-- `AttributionAudit.tsx` — extends with new line **"Estimated incremental ARR recovered: $X (last 30 days)"** computed via `useAttributionWithDollars`.
-- `PlaybookActivity.tsx` — per-playbook funnel from `usePlaybookActivity`.
-- `CohortBadge.tsx` — treatment/control pill on account rows.
+Each main card/section will get a small `?` icon in the header. Hovering it will explain what the section means in plain English.
 
-## Step 4 — Settings Page
+Sections to update:
 
-- `src/pages/Settings.tsx` (route `/settings`) — playbooks list (toggle active, edit bounty %), cohort overview, attribution config display. Read-only writes deferred (demo uses seed data); UI uses optimistic local state.
-- Register route in `src/App.tsx` above the catch-all.
+- **KPI cards**
+  - Active accounts
+  - Open signals
+  - Recovery actions
+  - Incremental ARR
 
-## Technical Notes
+- **Live Signals**
+  - Explains what a signal is.
+  - Explains urgency score, critical/warning/info, and why the signal appears.
 
-- All Supabase reads use the typed client; no writes needed for the demo (RLS is read-only public).
-- Toasts via existing `@/hooks/use-toast`.
-- Status progression simulated client-side on "Execute Recovery" click using local state layered over server data.
-- No edits to `client.ts`, `types.ts`, `.env`, or `supabase/config.toml`.
-- Design tokens only — no hardcoded colors; reuse Card/Badge/Button/Table/Tabs/Switch/Tooltip.
+- **Recovery Queue**
+  - Explains what each recovery action is.
+  - Explains each status:
+    - Queued
+    - Delivered
+    - Opened
+    - Replied
+    - Recovered
+  - Explains that “Execute Recovery” simulates the recovery workflow in the demo.
 
-## Deliverable
+- **Attribution Audit**
+  - Explains treatment vs. control cohorts.
+  - Explains the revenue formula:
+    ```text
+    Incremental ARR = (Treatment recovery rate - Control recovery rate) × Treatment ARR at risk
+    ```
+  - Explains that this is meant to estimate revenue recovered because of Fidion, not revenue that would have recovered anyway.
 
-A complete, demo-ready Command Center at `/` plus `/settings`, wired to the seeded backend, built in one shot with no further approval gates.
+- **Playbook Activity**
+  - Explains what a playbook is.
+  - Explains the funnel bars and each stage.
+
+- **Settings**
+  - Explains playbook toggles.
+  - Explains bounty percentage.
+  - Explains cohorts and attribution configuration.
+
+### 3. Add more sections to the left sidebar menu
+
+I’ll expand the left menu so the app feels easier to navigate and less like everything is hidden on one page.
+
+New sidebar structure:
+
+```text
+Command Center
+- Overview
+- Live Signals
+- Recovery Queue
+- Playbooks
+- Attribution
+- Accounts & Cohorts
+- Demo Mode
+- Settings
+```
+
+These can be implemented as separate routes/pages or as route anchors, depending on what best fits the existing layout. I’ll keep the current Command Center as the main overview and add focused pages for the key sections.
+
+Recommended pages:
+
+- `/` — Overview dashboard
+- `/signals` — Dedicated signals explanation and feed
+- `/recovery` — Dedicated recovery queue and status guide
+- `/playbooks` — Playbook activity and configuration context
+- `/attribution` — Attribution audit with formula explanations
+- `/accounts` — Account list, ARR, health score, and cohort split
+- `/demo` — Guided demo version
+- `/settings` — Existing settings page, improved with explanations
+
+### 4. Add a guided demo version
+
+I’ll add a dedicated **Demo Mode** page that is designed for someone seeing the product for the first time.
+
+Demo Mode will include:
+
+- A short “What you’re looking at” intro.
+- Step-by-step demo cards:
+  1. A risk signal is detected.
+  2. Fidion prioritizes it by urgency.
+  3. A recovery playbook is selected.
+  4. The recovery action is executed.
+  5. Engagement moves through delivered/opened/replied.
+  6. Attribution estimates recovered ARR.
+- A sample “Run demo” button that simulates the recovery status progression locally.
+- Clear explanations beside the demo data so it works as a sales/demo walkthrough.
+
+### 5. Improve wording across the app
+
+I’ll revise confusing labels into clearer product language.
+
+Examples:
+
+- “Open signals” becomes easier to understand as “Active risk signals.”
+- “Treatment recovery rate” gets supporting text explaining that this is the group using Fidion.
+- “Control recovery rate” gets supporting text explaining that this is the comparison group.
+- “Bounty” gets explained as the percentage incentive tied to recovered ARR.
+
+### Technical details
+
+I’ll use existing UI patterns and components already in the project:
+
+- `Tooltip`, `TooltipTrigger`, and `TooltipContent` for question-mark help icons.
+- `Card`, `Badge`, `Button`, and `Skeleton` for the explanatory UI.
+- Existing app layout and sidebar components.
+- New page components for the additional left-menu sections.
+- Existing data hooks where possible, with local simulated state for the demo route.
+
+Likely files to update/create:
+
+- `src/App.tsx`
+- `src/pages/Index.tsx`
+- `src/pages/Signals.tsx`
+- `src/pages/Recovery.tsx`
+- `src/pages/Playbooks.tsx`
+- `src/pages/Attribution.tsx`
+- `src/pages/Accounts.tsx`
+- `src/pages/Demo.tsx`
+- `src/pages/Settings.tsx`
+- `src/components/command-center/AppSidebar.tsx`
+- `src/components/command-center/KpiBar.tsx`
+- `src/components/command-center/SignalsFeed.tsx`
+- `src/components/command-center/RecoveryQueue.tsx`
+- `src/components/command-center/AttributionAudit.tsx`
+- `src/components/command-center/PlaybookActivity.tsx`
+- New shared helper component, likely `SectionHelp` or `HelpTooltip`, for reusable `?` icons.
+
+No database changes are needed for this. The demo version can run from existing seeded data plus local simulated state.

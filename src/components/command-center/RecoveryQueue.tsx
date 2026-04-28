@@ -9,17 +9,25 @@ import { formatUSD } from "@/lib/urgency";
 import { toast } from "@/hooks/use-toast";
 import { CheckCircle2, Mail, MailOpen, MessageSquareReply, Send, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HelpTooltip } from "./HelpTooltip";
 
-type Status = "queued" | "delivered" | "opened" | "replied";
+type Status = "queued" | "delivered" | "opened" | "replied" | "recovered";
 
-const statusOrder: Status[] = ["queued", "delivered", "opened", "replied"];
+const statusOrder: Status[] = ["queued", "delivered", "opened", "replied", "recovered"];
 
 const statusMeta: Record<Status, { label: string; icon: typeof Send; color: string }> = {
   queued: { label: "Queued", icon: Zap, color: "text-muted-foreground" },
   delivered: { label: "Delivered", icon: Send, color: "text-blue-500" },
   opened: { label: "Opened", icon: MailOpen, color: "text-yellow-500" },
   replied: { label: "Replied", icon: MessageSquareReply, color: "text-emerald-500" },
+  recovered: { label: "Recovered", icon: CheckCircle2, color: "text-emerald-500" },
 };
+
+function normalizeStatus(rawStatus: unknown, recovered?: boolean): Status {
+  if (rawStatus === "recovered" || recovered) return "recovered";
+  if (statusOrder.includes(rawStatus as Status)) return rawStatus as Status;
+  return "queued";
+}
 
 function StatusPipeline({ current }: { current: Status }) {
   const currentIdx = statusOrder.indexOf(current);
@@ -51,7 +59,7 @@ function StatusPipeline({ current }: { current: Status }) {
 }
 
 export function RecoveryQueue() {
-  const { data: actions, isLoading } = useRecoveryActions();
+  const { data: actions, isLoading, isError } = useRecoveryActions();
   const [overrides, setOverrides] = useState<Record<string, Status>>({});
 
   const rows = useMemo(() => actions ?? [], [actions]);
@@ -84,6 +92,9 @@ export function RecoveryQueue() {
             </CardTitle>
             <CardDescription>Outbound actions in flight — status updates in real time</CardDescription>
           </div>
+          <HelpTooltip title="What is the Recovery Queue?">
+            This is the list of actions Fidion is taking to save at-risk revenue. Queued means ready to send, delivered means the message reached the channel, opened means someone engaged, replied means they responded, and recovered means the risk was resolved.
+          </HelpTooltip>
           <Badge variant="secondary">{rows.length} actions</Badge>
         </div>
       </CardHeader>
@@ -94,17 +105,19 @@ export function RecoveryQueue() {
             <Skeleton className="h-20 w-full" />
           </>
         )}
+        {isError && (
+          <p className="text-sm text-muted-foreground py-6 text-center">Recovery actions could not load.</p>
+        )}
+        {!isLoading && !isError && rows.length === 0 && (
+          <p className="text-sm text-muted-foreground py-6 text-center">No recovery actions yet.</p>
+        )}
         {rows.map((a) => {
           const account = (a as any).accounts;
           const playbook = (a as any).playbooks;
           const signal = (a as any).signals;
-          const rawStatus = overrides[a.id] ?? a.status;
-          const status: Status = (statusOrder as string[]).includes(rawStatus as string)
-            ? (rawStatus as Status)
-            : a.recovered
-              ? "replied"
-              : "queued";
+          const status = normalizeStatus(overrides[a.id] ?? a.status, a.recovered);
           const isQueued = status === "queued";
+          const label = statusMeta[status]?.label ?? "Queued";
           return (
             <div
               key={a.id}
@@ -140,7 +153,7 @@ export function RecoveryQueue() {
                   onClick={() => advance(a.id, status)}
                 >
                   <Zap className="h-3.5 w-3.5 mr-1.5" />
-                  {isQueued ? "Execute Recovery" : statusMeta[status].label}
+                  {isQueued ? "Execute Recovery" : label}
                 </Button>
               </div>
             </div>
