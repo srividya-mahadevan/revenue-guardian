@@ -9,6 +9,8 @@ import { usePlaybooks } from "@/hooks/usePlaybooks";
 import { useAccounts } from "@/hooks/useAccounts";
 import { useAttributionWithDollars } from "@/hooks/useAttributionWithDollars";
 import { CohortBadge } from "@/components/command-center/CohortBadge";
+import { HelpTooltip } from "@/components/command-center/HelpTooltip";
+import { SectionExplainer } from "@/components/command-center/SectionExplainer";
 import { formatPct, formatUSD } from "@/lib/urgency";
 import { toast } from "@/hooks/use-toast";
 
@@ -36,10 +38,20 @@ const Settings = () => {
 
   return (
     <AppLayout title="Settings" subtitle="Playbooks, cohorts, and attribution configuration">
+      <SectionExplainer title="What settings do in this demo">
+        These controls explain how Fidion would be configured. Toggle and bounty changes are simulated locally in the demo interface, so you can explore the workflow without changing backend data.
+      </SectionExplainer>
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Playbooks</CardTitle>
-          <CardDescription>Toggle availability and adjust default bounty per playbook.</CardDescription>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <CardTitle className="text-lg">Playbooks</CardTitle>
+              <CardDescription>Toggle availability and adjust default bounty per playbook.</CardDescription>
+            </div>
+            <HelpTooltip title="What are playbook settings?">
+              The toggle controls whether a playbook is available. The bounty percentage is the incentive tied to recovered ARR when that playbook succeeds.
+            </HelpTooltip>
+          </div>
         </CardHeader>
         <CardContent className="space-y-2">
           {lp && <Skeleton className="h-32 w-full" />}
@@ -98,8 +110,15 @@ const Settings = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Cohort Overview</CardTitle>
-            <CardDescription>Current treatment vs. control split for attribution.</CardDescription>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <CardTitle className="text-lg">Cohort Overview</CardTitle>
+                <CardDescription>Current treatment vs. control split for attribution.</CardDescription>
+              </div>
+              <HelpTooltip title="Why cohorts matter">
+                Treatment accounts use Fidion. Control accounts act as the comparison group so the app can estimate incremental lift.
+              </HelpTooltip>
+            </div>
           </CardHeader>
           <CardContent className="space-y-3">
             {la && <Skeleton className="h-20 w-full" />}
@@ -135,8 +154,15 @@ const Settings = () => {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Attribution Configuration</CardTitle>
-            <CardDescription>How Fidion measures incremental impact.</CardDescription>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <CardTitle className="text-lg">Attribution Configuration</CardTitle>
+                <CardDescription>How Fidion measures incremental impact.</CardDescription>
+              </div>
+              <HelpTooltip title="How attribution is calculated">
+                Incremental ARR equals the recovery-rate lift between treatment and control multiplied by treatment ARR at risk.
+              </HelpTooltip>
+            </div>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex justify-between">
