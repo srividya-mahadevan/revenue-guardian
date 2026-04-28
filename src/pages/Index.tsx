@@ -1,16 +1,27 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { AppLayout } from "@/components/command-center/AppLayout";
+import { KpiBar } from "@/components/command-center/KpiBar";
+import { SignalsFeed } from "@/components/command-center/SignalsFeed";
+import { RecoveryQueue } from "@/components/command-center/RecoveryQueue";
+import { AttributionAudit } from "@/components/command-center/AttributionAudit";
+import { PlaybookActivity } from "@/components/command-center/PlaybookActivity";
 
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
+const Index = () => {
   return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
-    </div>
+    <AppLayout
+      title="Command Center"
+      subtitle="Real-time revenue protection across your customer base"
+    >
+      <KpiBar />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <SignalsFeed />
+        <RecoveryQueue />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <AttributionAudit />
+        <PlaybookActivity />
+      </div>
+    </AppLayout>
   );
 };
-
-const Index = PlaceholderIndex;
 
 export default Index;
