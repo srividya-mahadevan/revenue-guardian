@@ -59,7 +59,7 @@ function StatusPipeline({ current }: { current: Status }) {
 }
 
 export function RecoveryQueue() {
-  const { data: actions, isLoading } = useRecoveryActions();
+  const { data: actions, isLoading, isError } = useRecoveryActions();
   const [overrides, setOverrides] = useState<Record<string, Status>>({});
 
   const rows = useMemo(() => actions ?? [], [actions]);
@@ -104,6 +104,12 @@ export function RecoveryQueue() {
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-20 w-full" />
           </>
+        )}
+        {isError && (
+          <p className="text-sm text-muted-foreground py-6 text-center">Recovery actions could not load.</p>
+        )}
+        {!isLoading && !isError && rows.length === 0 && (
+          <p className="text-sm text-muted-foreground py-6 text-center">No recovery actions yet.</p>
         )}
         {rows.map((a) => {
           const account = (a as any).accounts;
