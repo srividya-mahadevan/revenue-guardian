@@ -1,8 +1,9 @@
 import { Card, CardContent } from "@/components/ui/card";
+import type { ReactNode } from "react";
 
 interface SectionExplainerProps {
   title: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 export function SectionExplainer({ title, children }: SectionExplainerProps) {
