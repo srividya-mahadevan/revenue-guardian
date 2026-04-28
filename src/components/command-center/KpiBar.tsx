@@ -6,18 +6,21 @@ import { useRecoveryActions } from "@/hooks/useRecoveryActions";
 import { useAttributionWithDollars } from "@/hooks/useAttributionWithDollars";
 import { formatUSD } from "@/lib/urgency";
 import { Activity, AlertTriangle, DollarSign, Users } from "lucide-react";
+import { HelpTooltip } from "./HelpTooltip";
 
 function Stat({
   label,
   value,
   icon: Icon,
   hint,
+  help,
   loading,
 }: {
   label: string;
   value: string;
   icon: typeof Activity;
   hint?: string;
+  help: string;
   loading?: boolean;
 }) {
   return (
@@ -25,7 +28,12 @@ function Stat({
       <CardContent className="p-4">
         <div className="flex items-start justify-between">
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">{label}</p>
+            <div className="flex items-center gap-1.5">
+              <p className="text-xs text-muted-foreground">{label}</p>
+              <HelpTooltip title={label} className="h-5 w-5 border-0 bg-transparent">
+                {help}
+              </HelpTooltip>
+            </div>
             {loading ? (
               <Skeleton className="h-7 w-20" />
             ) : (
@@ -59,13 +67,15 @@ export function KpiBar() {
         label="Active accounts"
         value={String(accounts?.length ?? 0)}
         icon={Users}
+        help="The number of customer accounts included in this demo workspace. These accounts are monitored for revenue risk signals."
         loading={la}
       />
       <Stat
-        label="Open signals"
+        label="Active risk signals"
         value={String(signals?.length ?? 0)}
         icon={AlertTriangle}
         hint={`${formatUSD(arrAtRisk)} ARR at risk`}
+        help="Signals are risk events such as usage drops, executive changes, renewal risk, or support spikes. ARR at risk is the annual revenue attached to the affected accounts."
         loading={ls}
       />
       <Stat
@@ -73,6 +83,7 @@ export function KpiBar() {
         value={String(actions?.length ?? 0)}
         icon={Activity}
         hint={`${actions?.filter((a) => a.recovered).length ?? 0} recovered`}
+        help="Recovery actions are playbook-driven outreach steps Fidion can execute to try to save an at-risk account."
         loading={lr}
       />
       <Stat
@@ -80,6 +91,7 @@ export function KpiBar() {
         value={attribution ? formatUSD(attribution.incrementalArrUsd) : "—"}
         icon={DollarSign}
         hint="Attributable to Fidion"
+        help="Estimated annual recurring revenue recovered because Fidion performed better than the control group over the last 30 days."
         loading={lt}
       />
     </div>
