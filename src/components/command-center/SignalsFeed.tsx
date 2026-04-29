@@ -3,16 +3,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSignals } from "@/hooks/useSignals";
-import { decayedScore, urgencyColor, urgencyLevel, timeAgo } from "@/lib/urgency";
+import { decayedScore, urgencyColor, urgencyLevel, timeAgo, formatUSD } from "@/lib/urgency";
 import { CohortBadge } from "./CohortBadge";
 import { AlertTriangle, ChevronRight } from "lucide-react";
 import { HelpTooltip } from "./HelpTooltip";
-import { ReasoningTerminalSheet, type TerminalSignal } from "./ReasoningTerminalSheet";
+import { AgentIntelligencePane, type IntelligenceSignal } from "./AgentIntelligencePane";
+import { NeglectSparkline } from "./NeglectSparkline";
 
 export function SignalsFeed() {
   const { data: signals, isLoading, isError } = useSignals();
-  const [selected, setSelected] = useState<TerminalSignal | null>(null);
+  const [selected, setSelected] = useState<IntelligenceSignal | null>(null);
   const [open, setOpen] = useState(false);
+
+  const active = (signals ?? []).filter((s: any) => !s.resolved);
 
   return (
     <>
@@ -24,32 +27,33 @@ export function SignalsFeed() {
                 <AlertTriangle className="h-4 w-4 text-primary" />
                 Live Signals
               </CardTitle>
-              <CardDescription>Click any row to open the Reasoning Terminal</CardDescription>
+              <CardDescription>Click any row to open the Agent Intelligence Pane</CardDescription>
             </div>
             <HelpTooltip title="What are Live Signals?">
-              Signals are early warnings that revenue may be at risk. The urgency score combines severity and recency, so fresh critical events rise to the top.
+              Signals are early warnings that revenue may be at risk. The urgency score combines severity and recency, so fresh critical events rise to the top. The Timeline of Neglect shows how long the risk has been building unattended.
             </HelpTooltip>
-            <Badge variant="secondary">{signals?.length ?? 0} active</Badge>
+            <Badge variant="secondary">{active.length} active</Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-2">
           {isLoading && (
             <>
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-20 w-full" />
             </>
           )}
-          {!isLoading && signals?.length === 0 && (
+          {!isLoading && active.length === 0 && (
             <p className="text-sm text-muted-foreground py-6 text-center">No active signals.</p>
           )}
           {isError && (
             <p className="text-sm text-muted-foreground py-6 text-center">Signals could not load right now.</p>
           )}
-          {signals?.map((signal) => {
+          {active.map((signal: any) => {
             const score = decayedScore(signal.urgency_score, signal.detected_at);
             const level = urgencyLevel(score);
-            const account = (signal as any).accounts;
+            const account = signal.accounts;
+            const arrAtStake = Number(signal.arr_at_stake ?? account?.arr_usd ?? 0);
             return (
               <button
                 key={signal.id}
@@ -61,6 +65,15 @@ export function SignalsFeed() {
                     severity: signal.severity,
                     description: signal.description,
                     urgency_score: score,
+                    recommended_channel: signal.recommended_channel,
+                    recommended_playbook: signal.recommended_playbook,
+                    confidence: signal.confidence,
+                    draft_subject: signal.draft_subject,
+                    draft_body: signal.draft_body,
+                    evidence: signal.evidence,
+                    reasoning: signal.reasoning,
+                    self_heal_action: signal.self_heal_action,
+                    account_domain: signal.account_domain,
                     account: account
                       ? { name: account.name, arr_usd: Number(account.arr_usd ?? 0), cohort: account.cohort }
                       : null,
@@ -72,13 +85,23 @@ export function SignalsFeed() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <span className="font-medium text-sm truncate">{account?.name ?? signal.account_id}</span>
+                    {signal.account_domain && (
+                      <span className="text-[10px] text-muted-foreground font-mono">{signal.account_domain}</span>
+                    )}
                     {account?.cohort && <CohortBadge cohort={account.cohort} />}
-                    <Badge variant="outline" className="text-[10px]">Risk: {signal.signal_type}</Badge>
+                    <Badge variant="outline" className="text-[10px]">{signal.signal_type}</Badge>
                   </div>
                   <p className="text-xs text-muted-foreground truncate">{signal.description}</p>
+                  {signal.neglect_timeline && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <span className="text-[9px] uppercase tracking-wider text-muted-foreground/80">Timeline of Neglect</span>
+                      <NeglectSparkline points={signal.neglect_timeline as Array<{ d: number; v: number }>} className="flex-1 max-w-[180px]" />
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <div className="flex flex-col items-end gap-1">
+                    <span className="text-xs font-semibold tabular-nums">{formatUSD(arrAtStake)}</span>
                     <span className={`text-[10px] px-2 py-0.5 rounded-md font-semibold ${urgencyColor(score)}`}>
                       {level.toUpperCase()} · <span className="font-mono">{score}</span>
                     </span>
@@ -91,7 +114,7 @@ export function SignalsFeed() {
           })}
         </CardContent>
       </Card>
-      <ReasoningTerminalSheet signal={selected} open={open} onOpenChange={setOpen} />
+      <AgentIntelligencePane signal={selected} open={open} onOpenChange={setOpen} />
     </>
   );
 }
