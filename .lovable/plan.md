@@ -1,161 +1,121 @@
-## Fidion Redesign — Revenue Recovery Command Center
+# Prompt audit — what's missing vs. the YC build spec
 
-Transform the app into a polished portfolio-grade product with a public marketing landing page, a relocated dashboard, a philosophy page, a metrics glossary, and a "Reasoning Terminal" drawer for signals — all on a light, emerald-accented, Inter + JetBrains Mono visual system.
-
----
-
-### 1. Visual system (`src/index.css`, `tailwind.config.ts`, `index.html`)
-
-- Light mode default. Set tokens:
-  - `--background: 0 0% 100%` (white)
-  - `--surface: 220 14% 98%` (#F9FAFB) — exposed as `bg-surface`
-  - `--border: 220 13% 91%` (#E5E7EB)
-  - `--foreground: 215 28% 17%` (slate-800)
-  - `--muted-foreground: 215 16% 47%` (slate-500)
-  - `--primary: 158 64% 40%` (emerald-600)
-  - `--primary-foreground: 0 0% 100%`
-  - `--ring: 158 64% 40%`
-  - Sidebar tokens aligned to white surface, slate text, emerald active.
-- Add font families via `<link>` in `index.html`: Inter (400/500/600/700) + JetBrains Mono (400/500/600).
-- Extend Tailwind `fontFamily`: `sans: ['Inter', ...]`, `mono: ['JetBrains Mono', ...]`. Add `colors.surface`.
-- Apply `font-sans` on `body`. Use `font-mono` on every `$` value, KPI numeral, and the Reasoning Terminal.
-
-### 2. Routing & IA (`src/App.tsx`, new pages)
-
-- `/` → new `Landing.tsx` (marketing, public).
-- `/dashboard` → existing `Index.tsx` (Command Center overview).
-- `/philosophy` → new `Philosophy.tsx`.
-- Keep `/signals`, `/recovery`, `/playbooks`, `/attribution`, `/accounts`, `/demo`, `/settings`.
-- Remove `/demo` from primary nav (keep route accessible) — replaced by the more cohesive Reasoning Terminal experience.
-
-### 3. Sidebar grouping (`AppSidebar.tsx`)
-
-Three `SidebarGroup`s with labels:
-
-```text
-Operate          Measure           Portfolio
-- Overview       - Attribution     - Philosophy
-- Signals        - Accounts
-- Recovery       - Playbooks
-                                   Settings (footer)
-```
-
-Logo links to `/` (landing). Active route uses emerald text + subtle emerald-50 background.
-
-### 4. Landing page (`/`)
-
-White background, max-w-6xl centered, Inter typography.
-
-- **Top bar:** Fidion logo left, links (Philosophy, Dashboard) right, "Join Waitlist" emerald button.
-- **Hero:**
-  - H1: "Stop revenue from leaking. Quietly." (5xl, slate-900, tight tracking)
-  - Sub: one-line positioning about the action gap.
-  - Dual CTAs: emerald primary "Join the Waitlist" (opens inline email form → inserts to `waitlist`); ghost "Explore the Command Center" → `/dashboard`.
-  - Subtle emerald gradient blur behind hero.
-- **Proof section:** 3 cards (Detect / Heal / Recover) with line icons, slate text, emerald header accents, copy from the brief.
-- **Footer:** small, links to Philosophy + Dashboard.
-
-Waitlist form uses Sonner for success/error toast, validates email, disables on submit.
-
-### 5. Philosophy page (`/philosophy`)
-
-Renders inside `AppLayout`. Long-form article layout, max-w-3xl, generous line-height.
-- H1 emerald-600, H2 emerald-600, body slate-800.
-- Copy taken verbatim from the brief (no dashes/hyphens; spelled-out style preserved).
-- Mono pull-quotes for the three section names ("Action Gap", "Self healing CRM", "Outcome as a Service").
-
-### 6. Metrics glossary side sheet (top bar)
-
-- New component `MetricsGlossarySheet.tsx` using `@/components/ui/sheet`.
-- Trigger: `BookOpen` icon button placed in `AppLayout` header next to the Live indicator. Tooltip: "Metrics & math".
-- Sheet (right side) lists every metric with definition + formula in mono:
-  - Active risk signals, ARR at risk (`Σ accounts.arr_usd where signal.resolved=false`)
-  - Urgency score (`severity_weight × recency_decay(detected_at)`)
-  - Recovery rate (`recovered / total_actions`)
-  - Incremental ARR (`(treatment_rate − control_rate) × treatment_arr`)
-  - Bounty (`arr_usd × bounty_pct`)
-- Replace per-section `SectionExplainer` banners on Index with reliance on this glossary + existing `HelpTooltip`s (keep tooltips).
-
-### 7. Reasoning Terminal drawer (Wow moment)
-
-- New `ReasoningTerminalSheet.tsx`. Opens from clicking any signal row in `SignalsFeed`, `Signals.tsx`, or recovery item.
-- Layout: right-side `Sheet`, width ~640px.
-  - Header: account name, ARR (mono), cohort badge, urgency pill.
-  - Body: a "terminal" panel — `bg-slate-100`, rounded, padding, `font-mono text-xs text-slate-800`. Lines stream in (staggered render) like:
-    ```text
-    [t+0.0s] signal.detected  type=usage_drop severity=high
-    [t+0.4s] context.fetch    crm=salesforce account=Acme
-    [t+0.9s] data.heal        linkedin.match=ok owner_email=updated
-    [t+1.3s] playbook.select  name="Usage Drop Recovery" channel=email
-    [t+1.7s] guardrail.check  cooloff=ok blocklist=clear
-    [t+2.1s] action.draft     tone=advisory length=short
-    [t+2.4s] action.queue     status=queued bounty=$1,240
-    ```
-  - Below: a small "What this means" plain-English paragraph, slate-600.
-  - Footer: ghost "Close", emerald "Approve & Send" (disabled, demo-only with toast "Demo mode — action simulated").
-
-`SignalsFeed` rows become buttons that set the selected signal in local state and open the sheet.
-
-### 8. KPI bar refresh (`KpiBar.tsx`)
-
-- Numbers in `font-mono`, larger (text-3xl), slate-900.
-- Replace primary-tinted icon chips with emerald-50 / emerald-600.
-- Add a thin emerald sparkline placeholder (static SVG using attribution + signals counts) under the Incremental ARR card to add product polish.
-
-### 9. Backend — waitlist table
-
-Migration:
-
-```sql
-create table public.waitlist (
-  id uuid primary key default gen_random_uuid(),
-  email text not null unique,
-  source text default 'landing',
-  created_at timestamptz not null default now()
-);
-alter table public.waitlist enable row level security;
-
--- Public demo: allow anonymous inserts, no reads.
-create policy "anyone can join waitlist"
-  on public.waitlist for insert to anon, authenticated
-  with check (true);
-```
-
-No SELECT policy → emails are write-only from the client (mitigates the public-data concern for this one table while keeping the rest of the demo public as previously accepted).
-
-Landing form inserts via `supabase.from('waitlist').insert({ email, source: 'landing' })`, handles unique-violation gracefully ("You're already on the list").
-
-### 10. Files to add / change
-
-**Add**
-- `src/pages/Landing.tsx`
-- `src/pages/Philosophy.tsx`
-- `src/components/landing/WaitlistForm.tsx`
-- `src/components/command-center/MetricsGlossarySheet.tsx`
-- `src/components/command-center/ReasoningTerminalSheet.tsx`
-
-**Edit**
-- `src/index.css` — light tokens, emerald primary, surface var
-- `tailwind.config.ts` — fonts, surface color
-- `index.html` — Inter + JetBrains Mono `<link>`s, update `<title>`/meta
-- `src/App.tsx` — add `/landing` (`/`), move dashboard to `/dashboard`, add `/philosophy`
-- `src/components/command-center/AppSidebar.tsx` — three groups, emerald active state, logo links to `/`
-- `src/components/command-center/AppLayout.tsx` — add glossary trigger in header, mono numerals
-- `src/components/command-center/KpiBar.tsx` — mono numerals, emerald chips, sparkline
-- `src/components/command-center/SignalsFeed.tsx` — clickable rows opening Reasoning Terminal
-- `src/pages/Index.tsx` — drop `SectionExplainer` (replaced by glossary), keep grid
-
-**Untouched**
-- All hooks, `lib/`, existing `/recovery`, `/accounts`, `/playbooks`, `/attribution`, `/demo`, `/settings` page bodies (they inherit the new visual system automatically).
-
-### 11. UX guarantees
-
-- Every existing route still works; users landing on `/` see marketing, one click to product.
-- Sidebar `Portfolio › Philosophy` makes the brand thinking discoverable for a YC reviewer.
-- Glossary icon in header gives the "what does this number mean?" answer site-wide.
-- Reasoning Terminal turns an abstract dashboard into a visible, narrated agent — the portfolio wow moment.
-- Waitlist captures real intent without exposing emails publicly.
+I compared your prompt against the current Fidion codebase. The redesign is ~70% there. Below is what's **already shipped**, what's **missing**, and what I recommend **adding or tweaking** before you submit.
 
 ---
 
-Approve to implement, or tell me which sections to trim (e.g. skip sparkline, defer glossary, keep `/` as dashboard).
+## Already shipped (no work needed)
+
+- React + Vite + TS + Tailwind + shadcn + TanStack Query + Supabase + lucide + date-fns
+- Inter font (loaded), JetBrains Mono for numerics
+- Light-first slate + emerald palette, light/dark CSS tokens
+- Sidebar shell with Operate / Measure / Portfolio groups, collapsible to icons, mobile sheet
+- Routes: `/`, `/dashboard`, `/signals`, `/recovery`, `/playbooks`, `/attribution`, `/accounts`, `/philosophy`, `/demo`, `/settings`
+- KPI bar with mono numerics + sparkline, Signals feed, Recovery queue with status pipeline, Attribution audit, Reasoning Terminal sheet, Metrics Glossary sheet
+- Supabase tables: accounts, signals, recovery_actions, attribution_metrics, playbooks, sent_log, waitlist (+ RLS)
+- Landing page with waitlist capture
+
+---
+
+## Gaps vs. prompt — what's missing
+
+### 1. Visual / system polish
+- **Theme toggle** persisted to `localStorage["fidion-theme"]` — currently no toggle UI exists. Pin it bottom-left of sidebar and top-right of landing.
+- **4px emerald left border** on the 4 hero KPI cards — KpiBar cards are flat, no accent stripe.
+- **Custom keyframes** are not defined: `pulse-dot`, `pulse-ring`, `slide-in-right`, `slide-in-bottom`, `fade-in`, `data-flow`. Tailwind config currently only has the shadcn defaults.
+- **Selection color** (`::selection { background: emerald-200/900 }`) not set.
+- **Lowercase "fidion" wordmark** + (?) help icon in sidebar — current wordmark is title-case "Fidion".
+- **"Active — N signals monitored" status pill** with pulsing emerald dot in sidebar — missing.
+- **INTEGRATIONS section** in sidebar (HubSpot connected, Salesforce connected, Pipedrive pending) — missing.
+
+### 2. Command Center (`/dashboard`) content gaps
+- **"Demo Mode" pill toggle** in page header — missing.
+- **4 specific KPI cards** with the exact copy/values: "Total Monitored ARR $473K", "Active Recoveries 6", "Bounties Earned $8.4K (clickable → ledger)", "Avg Response Time 47 mins". Current KPI bar shows different metrics (Active accounts, Active risk signals, Recovery actions, Incremental ARR). Either swap to match the spec or layer the spec's hero row on top.
+- **Live Pipeline / Connection Map** — the 3-node animated CRM → Reasoning → Outreach diagram with traveling emerald dot and pulse-ring on the middle node. Completely missing.
+- **Signal Inbox table** with the prompt's exact columns (Account+domain, Signal Type, ARR at Stake right-aligned, Risk badge with "~Nh until deal likely lost" sub-line, Time Detected, Status). The current `SignalsFeed` is a card list, not a table, and lacks domain, ARR-at-stake column, and the urgency-hours sub-line.
+- **Three collapsibles row**: Recent Recoveries / Active Playbooks / Connected Workspaces (3-col grid, closed by default) — missing.
+- **Attribution Audit visual spec**: animated emerald progress bar at 34% (test) + slate at 8% (control) + "+26 pts net lift" + "$312,000 incremental ARR" + methodology footer. Current AttributionAudit shows different framing.
+
+### 3. Agent Pane (the big one)
+The current `ReasoningTerminalSheet` is close but lacks:
+- **"Why This Matters"** section with 3 evidence rows (label + value + emerald 0–1 weight bar)
+- **"Recommended Action"** card with channel chip, playbook chip, "{N}% Confidence" chip
+- **Draft email card** (serif font, subject + body)
+- **Snooze + Approve & Send** buttons (Approve must mark recovered + invalidate query so the row disappears from pending)
+- **Contact card** at bottom (avatar initial, name, title, email)
+- **Demo banner** strip with pulsing dot when demo mode is active
+- **Steps revealing one-by-one every ~650ms** with blinking "analyzing…" cursor (current sheet shows all steps at once)
+
+### 4. Demo Mode behavior
+- Auto-cycle through pending signals every **7 seconds**, opening the Agent Pane for each
+- Sync `?demo=1` to URL via `history.replaceState`, auto-start when present on load
+- Closing the pane disables demo mode
+- None of this exists today; `/demo` is a separate route.
+
+### 5. Dialogs
+- **Why Fidion** dialog (4 sections: signal detection, autonomous reasoning, attribution rigor, bounty model) — missing.
+- **Bounty Ledger** dialog (table of payouts with date/account/amount/status + totals header) opened from the Bounties KPI card — missing. No `bounties` table exists.
+
+### 6. Data model gaps in Supabase
+The prompt's `signals` schema is richer than what's in DB. Missing columns:
+- `account_domain`, `contact_name`, `contact_title`, `contact_email`
+- `evidence` jsonb, `reasoning` jsonb, `recommended_channel`, `recommended_playbook`, `confidence`, `draft_subject`, `draft_body`
+- `risk` (currently `severity` exists — could rename or map)
+- Missing `bounties` table entirely (id, account_name, amount_cents, paid_at, status)
+
+### 7. Seed data
+- Need named accounts with story: **Atlas Freight Systems $96K Pricing Intent CRITICAL**, **Cobalt Robotics Inc. $58K Missed Demo HIGH**, plus 3–5 more pending and 2 recovered. Each with 4–6-step reasoning monologue. 5 playbooks. 5 historical bounties.
+- Current seed (if any) doesn't match this narrative.
+
+### 8. RPC / endpoint surface
+Prompt asks for specific shapes: `/metrics/summary`, `/attribution/audit`, `/signals/:id/approve`, `/signals/:id/snooze`, `/bounties`, etc. Today these are direct Supabase reads. Recommendation: **keep direct Supabase queries** (the hooks already do this) but add the two missing **mutations** (`approveSignal`, `snoozeSignal`) and a `useBounties` hook.
+
+### 9. Acceptance checklist items not yet true
+- No 4px emerald border on KPI cards
+- No animated dots between 3 nodes (no Live Pipeline component exists)
+- Clicking a signal opens the **Reasoning Terminal**, not an Agent Pane with draft email/approve/snooze
+- Approve & Send flow doesn't exist
+- Demo Mode 7s cycle doesn't exist; `?demo=1` not handled
+- "Bounties Earned" card not clickable; no Bounty Ledger
+- Theme toggle doesn't exist
+
+---
+
+## Recommended scope (one focused build pass)
+
+I'd group the work into 4 batches so you can stop at any point and still ship clean:
+
+**Batch A — Visual foundations (small, high impact)**
+1. Add custom keyframes (`pulse-ring`, `slide-in-right`, `slide-in-bottom`, `data-flow`) to `tailwind.config.ts` + `index.css`.
+2. Add `::selection` emerald color.
+3. Add **theme toggle** (sidebar bottom + landing header) persisted to `fidion-theme`.
+4. Apply 4px emerald left border to the 4 hero KPI cards.
+5. Sidebar tweaks: lowercase "fidion" wordmark, "?" help icon opening Why Fidion dialog, "Active — N signals monitored" pulsing pill, INTEGRATIONS section with HubSpot/Salesforce/Pipedrive chips.
+
+**Batch B — Command Center spec parity**
+1. Rewrite KPI row to the prompt's exact 4 metrics with sparklines + Bounties card opens Bounty Ledger dialog.
+2. Build **LivePipeline** component (3 SVG nodes + animated traveling dot + pulse-ring on middle node + hover tooltips).
+3. Convert SignalsFeed → **SignalInbox** table with full column set, urgency-hours sub-line, status badges, click-to-open Agent Pane.
+4. Refactor Attribution card to the spec's exact visual (test/control bars, +26 pts, $312K, methodology footer).
+5. Add the 3 collapsibles row at the bottom (Recent Recoveries, Active Playbooks, Connected Workspaces).
+
+**Batch C — Agent Pane + Demo Mode (the showcase)**
+1. Build **AgentPane** sheet (right slide-in, 420px) replacing ReasoningTerminalSheet on signal click. Sections: header, demo banner, Why This Matters, Agent Reasoning (one-by-one reveal), Recommended Action chips + draft email + Snooze/Approve buttons, Contact card.
+2. Implement Demo Mode: header pill toggle, 7s auto-cycle, `?demo=1` URL sync + auto-start on load, close-disables.
+3. Wire `approveSignal` (status → recovered, invalidate signals query) and `snoozeSignal` mutations.
+
+**Batch D — Data & dialogs**
+1. Migration: extend `signals` with the missing columns (domain, contact fields, evidence/reasoning jsonb, recommended_channel, recommended_playbook, confidence, draft_subject, draft_body) + add `bounties` table with public read RLS.
+2. Reseed demo data with the narrative accounts (Atlas Freight, Cobalt Robotics, +3–5 more) and 4–6-step reasoning monologues per signal, 5 playbooks, 5 bounties.
+3. Build **Why Fidion** dialog and **Bounty Ledger** dialog.
+
+---
+
+## Open questions before I build
+
+1. **KPI metrics**: Replace the current 4 KPIs with the prompt's exact set ($473K, 6, $8.4K, 47 mins), or **keep current 4 and add the spec's 4 as a second row**? The current ones are real (computed from DB); the spec's are static demo numbers.
+2. **Agent Pane vs. Reasoning Terminal**: Replace the existing ReasoningTerminalSheet entirely with the new Agent Pane, or keep both (terminal as a "raw logs" tab inside the pane)?
+3. **Signals table**: Replace the current SignalsFeed card list, or keep it on `/signals` and put the new table only on `/dashboard`?
+4. **Scope**: Approve all 4 batches, or trim (e.g. skip Batch D's data migration and hardcode demo data in the frontend for speed)?
+
+Tell me which of these you want and I'll proceed.
