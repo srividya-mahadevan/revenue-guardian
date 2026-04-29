@@ -8,6 +8,7 @@ export function useSignals() {
       const { data, error } = await supabase
         .from("signals")
         .select("*, accounts(name, arr_usd, cohort)")
+        .eq("resolved", false)
         .order("urgency_score", { ascending: false })
         .limit(50);
       if (error) throw error;
