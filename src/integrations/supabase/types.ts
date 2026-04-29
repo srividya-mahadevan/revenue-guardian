@@ -208,31 +208,64 @@ export type Database = {
       }
       signals: {
         Row: {
+          account_domain: string | null
           account_id: string
+          arr_at_stake: number
+          confidence: number | null
           description: string
           detected_at: string
+          draft_body: string | null
+          draft_subject: string | null
+          evidence: Json | null
           id: string
+          neglect_timeline: Json | null
+          reasoning: Json | null
+          recommended_channel: string | null
+          recommended_playbook: string | null
           resolved: boolean
+          self_heal_action: string | null
           severity: string
           signal_type: string
           urgency_score: number
         }
         Insert: {
+          account_domain?: string | null
           account_id: string
+          arr_at_stake?: number
+          confidence?: number | null
           description: string
           detected_at?: string
+          draft_body?: string | null
+          draft_subject?: string | null
+          evidence?: Json | null
           id: string
+          neglect_timeline?: Json | null
+          reasoning?: Json | null
+          recommended_channel?: string | null
+          recommended_playbook?: string | null
           resolved?: boolean
+          self_heal_action?: string | null
           severity: string
           signal_type: string
           urgency_score?: number
         }
         Update: {
+          account_domain?: string | null
           account_id?: string
+          arr_at_stake?: number
+          confidence?: number | null
           description?: string
           detected_at?: string
+          draft_body?: string | null
+          draft_subject?: string | null
+          evidence?: Json | null
           id?: string
+          neglect_timeline?: Json | null
+          reasoning?: Json | null
+          recommended_channel?: string | null
+          recommended_playbook?: string | null
           resolved?: boolean
+          self_heal_action?: string | null
           severity?: string
           signal_type?: string
           urgency_score?: number
