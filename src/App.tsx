@@ -4,7 +4,9 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppErrorBoundary } from "@/components/command-center/AppErrorBoundary";
+import Landing from "./pages/Landing.tsx";
 import Index from "./pages/Index.tsx";
+import Philosophy from "./pages/Philosophy.tsx";
 import Settings from "./pages/Settings.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import Signals from "./pages/Signals.tsx";
@@ -24,7 +26,9 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<Index />} />
+            <Route path="/" element={<Landing />} />
+            <Route path="/dashboard" element={<Index />} />
+            <Route path="/philosophy" element={<Philosophy />} />
             <Route path="/signals" element={<Signals />} />
             <Route path="/recovery" element={<Recovery />} />
             <Route path="/playbooks" element={<Playbooks />} />
