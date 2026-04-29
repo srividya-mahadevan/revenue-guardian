@@ -26,7 +26,7 @@ const measure = [
 ];
 
 const portfolio = [
-  { title: "Philosophy", url: "/philosophy", icon: BookText },
+  { title: "Product Philosophy", url: "/philosophy", icon: BookText },
   { title: "Demo Mode", url: "/demo", icon: PlayCircle },
 ];
 
