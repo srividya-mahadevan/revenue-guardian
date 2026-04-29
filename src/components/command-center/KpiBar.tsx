@@ -8,6 +8,21 @@ import { formatUSD } from "@/lib/urgency";
 import { Activity, AlertTriangle, DollarSign, Users } from "lucide-react";
 import { HelpTooltip } from "./HelpTooltip";
 
+function Sparkline() {
+  return (
+    <svg viewBox="0 0 120 24" className="mt-2 w-full h-6 text-primary" preserveAspectRatio="none">
+      <polyline
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points="0,18 12,16 24,17 36,12 48,13 60,9 72,11 84,6 96,8 108,4 120,5"
+      />
+    </svg>
+  );
+}
+
 function Stat({
   label,
   value,
@@ -15,6 +30,7 @@ function Stat({
   hint,
   help,
   loading,
+  withSpark,
 }: {
   label: string;
   value: string;
@@ -22,12 +38,13 @@ function Stat({
   hint?: string;
   help: string;
   loading?: boolean;
+  withSpark?: boolean;
 }) {
   return (
-    <Card>
+    <Card className="border-border">
       <CardContent className="p-4">
         <div className="flex items-start justify-between">
-          <div className="space-y-1">
+          <div className="space-y-1 flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
               <p className="text-xs text-muted-foreground">{label}</p>
               <HelpTooltip title={label} className="h-5 w-5 border-0 bg-transparent">
@@ -35,16 +52,19 @@ function Stat({
               </HelpTooltip>
             </div>
             {loading ? (
-              <Skeleton className="h-7 w-20" />
+              <Skeleton className="h-8 w-24" />
             ) : (
-              <p className="text-2xl font-semibold tabular-nums">{value}</p>
+              <p className="text-3xl font-semibold font-mono tabular-nums text-foreground tracking-tight">
+                {value}
+              </p>
             )}
-            {hint && <p className="text-[10px] text-muted-foreground">{hint}</p>}
+            {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
           </div>
-          <div className="h-8 w-8 rounded-md bg-primary/10 flex items-center justify-center text-primary">
+          <div className="h-9 w-9 rounded-lg bg-primary-soft flex items-center justify-center text-primary shrink-0">
             <Icon className="h-4 w-4" />
           </div>
         </div>
+        {withSpark && <Sparkline />}
       </CardContent>
     </Card>
   );
@@ -90,9 +110,10 @@ export function KpiBar() {
         label="Incremental ARR (30d)"
         value={attribution ? formatUSD(attribution.incrementalArrUsd) : "—"}
         icon={DollarSign}
-        hint="Attributable to Fidion"
+        hint="Attributable to Fidion vs control"
         help="Estimated annual recurring revenue recovered because Fidion performed better than the control group over the last 30 days."
         loading={lt}
+        withSpark
       />
     </div>
   );
