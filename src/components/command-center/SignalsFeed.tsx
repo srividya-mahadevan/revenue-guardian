@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,9 +17,43 @@ export function SignalsFeed() {
 
   const active = (signals ?? []).filter((s: any) => !s.resolved);
 
+  // Expose a global helper so the demo tour (and any external trigger) can
+  // open the Agent Intelligence Pane for a specific signal id.
+  useEffect(() => {
+    (window as any).__fidionOpenSignal = (signalId: string) => {
+      const list = signals ?? [];
+      const signal = list.find((s: any) => s.id === signalId) ?? list[0];
+      if (!signal) return;
+      const account = signal.accounts;
+      const score = decayedScore(signal.urgency_score, signal.detected_at);
+      setSelected({
+        id: signal.id,
+        account_id: signal.account_id,
+        signal_type: signal.signal_type,
+        severity: signal.severity,
+        description: signal.description,
+        urgency_score: score,
+        recommended_channel: signal.recommended_channel,
+        recommended_playbook: signal.recommended_playbook,
+        confidence: signal.confidence,
+        draft_subject: signal.draft_subject,
+        draft_body: signal.draft_body,
+        evidence: signal.evidence,
+        reasoning: signal.reasoning,
+        self_heal_action: signal.self_heal_action,
+        account_domain: signal.account_domain,
+        account: account
+          ? { name: account.name, arr_usd: Number(account.arr_usd ?? 0), cohort: account.cohort }
+          : null,
+      });
+      setOpen(true);
+    };
+    return () => { delete (window as any).__fidionOpenSignal; };
+  }, [signals]);
+
   return (
     <>
-      <Card>
+      <Card data-tour="signals-feed">
         <CardHeader>
           <div className="flex items-start justify-between gap-3">
             <div>
