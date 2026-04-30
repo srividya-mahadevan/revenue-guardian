@@ -22,7 +22,7 @@ export interface TourStep {
 const DEFAULT_HOLD = 4500;
 
 // Hero account for the live walkthrough — Loom has the richest seeded content.
-const HERO_SIGNAL_ID = "sig_loom_usage_drop";
+const HERO_SIGNAL_ID = "sig_loom";
 
 export const tourSteps: TourStep[] = [
   {
