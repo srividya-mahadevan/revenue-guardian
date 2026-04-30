@@ -50,6 +50,7 @@ export function personalizeDraft(
 
 export function channelLabel(ch?: string | null): string {
   if (!ch) return "Email";
-  if (ch.toLowerCase() === "linkedin") return "LinkedIn";
+  const lower = ch.toLowerCase();
+  if (lower === "linkedin" || lower === "zoominfo") return "ZoomInfo Verified";
   return ch.charAt(0).toUpperCase() + ch.slice(1);
 }

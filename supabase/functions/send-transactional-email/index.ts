@@ -314,6 +314,7 @@ Deno.serve(async (req) => {
       message_id: messageId,
       to: effectiveRecipient,
       from: `Srividya from Fidion <noreply@${FROM_DOMAIN}>`,
+      reply_to: 'hello@fidion.ca',
       sender_domain: SENDER_DOMAIN,
       subject: resolvedSubject,
       html,

@@ -37,7 +37,7 @@ const WaitlistConfirmationEmail = ({ email }: WaitlistConfirmationProps) => (
         </Text>
 
         <Text style={text}>
-          In the meantime, if there's anything specific you're hoping Fidion helps with, just hit reply — I read every one.
+          In the meantime, if there's anything specific you're hoping Fidion helps with, I'd love to hear it. You can reply directly to this email, or reach me anytime at <a href="mailto:hello@fidion.ca" style={link}>hello@fidion.ca</a> — I read every one.
         </Text>
 
         <Hr style={hr} />
@@ -68,3 +68,4 @@ const text = { fontSize: '15px', color: '#334155', lineHeight: '1.65', margin: '
 const hr = { borderColor: '#E2E8F0', margin: '28px 0 20px' }
 const signoff = { fontSize: '15px', color: '#334155', lineHeight: '1.6', margin: 0 }
 const muted = { color: '#64748B', fontSize: '13px' }
+const link = { color: '#3B82F6', textDecoration: 'underline' }

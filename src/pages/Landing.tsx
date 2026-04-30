@@ -12,7 +12,7 @@ const pillars = [
   {
     icon: HeartPulse,
     title: "Heal",
-    body: "AI driven data correction via LinkedIn and usage logs. Stale contacts get refreshed before any outreach is queued.",
+    body: "AI-driven data correction via ZoomInfo API and internal email bounce logs. Stale contacts get refreshed before any outreach is queued.",
   },
   {
     icon: Zap,

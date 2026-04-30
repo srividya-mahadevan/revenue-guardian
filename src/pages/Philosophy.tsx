@@ -53,9 +53,10 @@ export default function Philosophy() {
           <h2 className="text-2xl font-semibold text-primary">The self healing CRM</h2>
           <p className="text-base leading-relaxed text-foreground/90">
             CRM data is usually wrong. Stale owners, dead emails, missing successors. Before Fidion
-            acts, it heals the record. It cross references LinkedIn, product logs, and internal
-            history so the outreach reaches the right person with the right context. We leave the
-            CRM cleaner than we found it. Every customer deployment improves the underlying data.
+            acts, it heals the record. It cross-references ZoomInfo, internal email bounce logs, and
+            product usage history so the outreach reaches the right person with the right context. We
+            leave the CRM cleaner than we found it. Every customer deployment improves the underlying
+            data.
           </p>
         </section>
 

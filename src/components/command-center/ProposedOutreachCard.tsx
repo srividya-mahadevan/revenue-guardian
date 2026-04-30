@@ -1,4 +1,4 @@
-import { Mail, Linkedin, Paperclip } from "lucide-react";
+import { Mail, Paperclip } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { channelLabel, type DecisionMaker } from "@/lib/outreach";
 
@@ -19,8 +19,7 @@ export function ProposedOutreachCard({
   companyName,
   className,
 }: Props) {
-  const isLinkedIn = (channel ?? "").toLowerCase() === "linkedin";
-  const ChannelIcon = isLinkedIn ? Linkedin : Mail;
+  const ChannelIcon = Mail;
   const ch = channelLabel(channel);
 
   return (
@@ -33,7 +32,7 @@ export function ProposedOutreachCard({
           <span className="text-[11px] font-medium text-foreground">{ch} draft</span>
           <span className="text-[10px] text-muted-foreground">· ready to send</span>
         </div>
-        <span className="text-[10px] text-muted-foreground font-mono">via HubSpot API</span>
+        <span className="text-[10px] text-muted-foreground font-mono">staged via SFDC + Slack</span>
       </div>
 
       <div className="border-b border-border px-4 py-2.5 space-y-1 text-xs">
@@ -48,7 +47,7 @@ export function ProposedOutreachCard({
           <span className="w-14 text-muted-foreground shrink-0">Title</span>
           <span className="flex-1 text-foreground min-w-0 truncate">{decisionMaker.title} · {companyName}</span>
         </div>
-        {!isLinkedIn && subject && (
+        {subject && (
           <div className="flex">
             <span className="w-14 text-muted-foreground shrink-0">Subject</span>
             <span className="flex-1 font-medium text-foreground min-w-0 truncate">{subject}</span>
@@ -65,7 +64,7 @@ export function ProposedOutreachCard({
         </p>
         <div className="mt-4 flex items-center gap-2 text-[10px] text-muted-foreground">
           <Paperclip className="h-3 w-3" />
-          <span>Personalized · 5 dynamic fields · advisory tone · cool-off check passed</span>
+          <span>Personalized · enriched via ZoomInfo · advisory tone · SOC2 audit logged</span>
         </div>
       </div>
     </div>

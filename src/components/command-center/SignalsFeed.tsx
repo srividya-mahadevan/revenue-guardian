@@ -9,6 +9,40 @@ import { AlertTriangle, ChevronRight } from "lucide-react";
 import { HelpTooltip } from "./HelpTooltip";
 import { AgentIntelligencePane, type IntelligenceSignal } from "./AgentIntelligencePane";
 import { NeglectSparkline } from "./NeglectSparkline";
+import { getActivePillars, PILLARS, type Pillar } from "@/lib/pillars";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+
+function TelemetryDots({ signal }: { signal: any }) {
+  const active = getActivePillars(signal);
+  const isCritical = (signal.severity ?? "").toLowerCase() === "critical";
+  return (
+    <div className="flex items-center gap-1">
+      {PILLARS.map((p: Pillar) => {
+        const isActive = active.has(p);
+        return (
+          <Tooltip key={p}>
+            <TooltipTrigger asChild>
+              <span
+                className={cn(
+                  "h-2 w-2 rounded-full transition-all",
+                  isActive
+                    ? isCritical
+                      ? "bg-rose-500 shadow-[0_0_8px_currentColor] animate-pulse text-rose-500"
+                      : "bg-amber-500 shadow-[0_0_8px_currentColor] animate-pulse text-amber-500"
+                    : "bg-muted-foreground/30",
+                )}
+              />
+            </TooltipTrigger>
+            <TooltipContent side="top" className="text-[10px]">
+              {p} {isActive ? "· leak source" : "· healthy"}
+            </TooltipContent>
+          </Tooltip>
+        );
+      })}
+    </div>
+  );
+}
 
 export function SignalsFeed() {
   const { data: signals, isLoading, isError } = useSignals();
@@ -125,6 +159,10 @@ export function SignalsFeed() {
                     )}
                     {account?.cohort && <CohortBadge cohort={account.cohort} />}
                     <Badge variant="outline" className="text-[10px]">{signal.signal_type}</Badge>
+                    <span className="ml-auto flex items-center gap-1.5 pl-2">
+                      <span className="text-[9px] uppercase tracking-wider text-muted-foreground/80">Telemetry</span>
+                      <TelemetryDots signal={signal} />
+                    </span>
                   </div>
                   <p className="text-xs text-muted-foreground truncate">{signal.description}</p>
                   {signal.neglect_timeline && (

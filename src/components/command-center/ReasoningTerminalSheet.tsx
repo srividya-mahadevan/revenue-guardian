@@ -36,7 +36,7 @@ function buildLines(signal: TerminalSignal): string[] {
     `[t+0.0s] signal.detected   type=${signal.signal_type} severity=${signal.severity}`,
     `[t+0.3s] context.fetch     crm=salesforce account="${accountName}"`,
     `[t+0.6s] timeline.scan     last_touch=14d open_threads=0 health_trend=down`,
-    `[t+0.9s] data.heal         linkedin.match=ok owner_email=updated title=verified`,
+    `[t+0.9s] data.heal         zoominfo.match=ok bounce_logs=clean owner_email=updated`,
     `[t+1.2s] playbook.select   name="${signal.signal_type}_recovery" channel=email`,
     `[t+1.5s] guardrail.check   cooloff=ok blocklist=clear tone_policy=advisory`,
     `[t+1.8s] action.draft      length=short cta="quick_check_in" personalization=high`,
