@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -14,9 +14,12 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { CheckCircle2, Database, Linkedin, Wrench, Zap } from "lucide-react";
+import { ProposedOutreachCard } from "./ProposedOutreachCard";
+import { getDecisionMaker, personalizeDraft } from "@/lib/outreach";
 
 export interface IntelligenceSignal {
   id: string;
+  account_id?: string | null;
   signal_type: string;
   severity: string;
   description: string;
@@ -103,22 +106,43 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
 
   const arr = signal.account?.arr_usd ?? 0;
   const confidencePct = Math.round((signal.confidence ?? 0.8) * 100);
+  const companyName = signal.account?.name ?? signal.account_id ?? "—";
+  const decisionMaker = getDecisionMaker(signal.account_id);
+  const personalizedBody = personalizeDraft(signal.draft_body, decisionMaker, companyName);
+
+  const [flying, setFlying] = useState(false);
 
   const handleApprove = async () => {
-    const { error } = await supabase
+    setFlying(true);
+    // Mark the matching outbox row as Sent immediately for the live animation
+    if (typeof (window as any).__fidionMarkSent === "function") {
+      (window as any).__fidionMarkSent(signal.id);
+    }
+    const { error: sigErr } = await supabase
       .from("signals")
       .update({ resolved: true })
       .eq("id", signal.id);
-    if (error) {
+    await supabase
+      .from("recovery_actions")
+      .update({ status: "sent" })
+      .eq("signal_id", signal.id);
+
+    if (sigErr) {
       toast.error("Could not update signal");
+      setFlying(false);
       return;
     }
-    toast.success(`Recovered: ${signal.account?.name ?? signal.id}`, {
-      description: "Signal moved to recovered. Header metrics updating.",
-    });
+    toast.success(
+      `Personalized outreach sent to ${decisionMaker.name} at ${companyName} via HubSpot API.`,
+      { description: `Subject: ${signal.draft_subject ?? "(no subject)"}` },
+    );
     qc.invalidateQueries({ queryKey: ["signals"] });
     qc.invalidateQueries({ queryKey: ["recovery_actions"] });
-    onOpenChange(false);
+    // Let the fly-out animation play before closing
+    window.setTimeout(() => {
+      setFlying(false);
+      onOpenChange(false);
+    }, 620);
   };
 
   return (
@@ -206,12 +230,12 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
           </div>
         )}
 
-        {/* Recommended Action + draft */}
+        {/* Recommended action */}
         <div className="mt-5">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
             Recommended action
           </p>
-          <div className="flex flex-wrap items-center gap-1.5 mb-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {signal.recommended_channel && (
               <Badge variant="outline" className="text-[10px] capitalize">{signal.recommended_channel}</Badge>
             )}
@@ -222,19 +246,22 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
               {confidencePct}% confidence
             </Badge>
           </div>
-          {signal.draft_subject && (
-            <div className="rounded-lg border border-border bg-background p-3">
-              <p className="text-xs font-semibold mb-1.5" style={{ fontFamily: "Georgia, serif" }}>
-                {signal.draft_subject}
-              </p>
-              <p
-                className="text-xs text-foreground/80 whitespace-pre-line leading-relaxed"
-                style={{ fontFamily: "Georgia, serif" }}
-              >
-                {signal.draft_body}
-              </p>
-            </div>
-          )}
+        </div>
+
+        {/* Proposed Outreach — high-fidelity, personalized */}
+        <div className="mt-4">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+            Proposed Outreach
+          </p>
+          <div className={flying ? "animate-fly-out-right" : ""}>
+            <ProposedOutreachCard
+              channel={signal.recommended_channel}
+              subject={signal.draft_subject}
+              body={personalizedBody}
+              decisionMaker={decisionMaker}
+              companyName={companyName}
+            />
+          </div>
         </div>
 
         <div className="mt-6 flex justify-end gap-2">
