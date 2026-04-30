@@ -79,6 +79,7 @@ function ContextPulse({ domain }: { domain?: string | null }) {
 export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
   const qc = useQueryClient();
   const [visibleSteps, setVisibleSteps] = useState(0);
+  const [flying, setFlying] = useState(false);
 
   const reasoning = useMemo(() => signal?.reasoning ?? [], [signal]);
   const evidence = signal?.evidence ?? [];
@@ -109,8 +110,6 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
   const companyName = signal.account?.name ?? signal.account_id ?? "—";
   const decisionMaker = getDecisionMaker(signal.account_id);
   const personalizedBody = personalizeDraft(signal.draft_body, decisionMaker, companyName);
-
-  const [flying, setFlying] = useState(false);
 
   const handleApprove = async () => {
     setFlying(true);
