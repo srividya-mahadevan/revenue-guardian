@@ -21,6 +21,7 @@ export function WaitlistForm({ source = "landing" }: WaitlistFormProps) {
       return;
     }
     setSubmitting(true);
+    const rowId = (crypto as any)?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
     const { error } = await supabase.from("waitlist").insert({ email: trimmed, source });
     setSubmitting(false);
     if (error) {
@@ -34,6 +35,26 @@ export function WaitlistForm({ source = "landing" }: WaitlistFormProps) {
     }
     toast.success("You're on the list. Welcome to Fidion.");
     setEmail("");
+
+    // Fire-and-forget confirmation + admin notification
+    const signupTime = new Date().toISOString();
+    void Promise.allSettled([
+      supabase.functions.invoke("send-transactional-email", {
+        body: {
+          templateName: "waitlist-confirmation",
+          recipientEmail: trimmed,
+          idempotencyKey: `waitlist-confirm-${trimmed}-${rowId}`,
+          templateData: { email: trimmed },
+        },
+      }),
+      supabase.functions.invoke("send-transactional-email", {
+        body: {
+          templateName: "waitlist-admin-notification",
+          idempotencyKey: `waitlist-admin-${trimmed}-${rowId}`,
+          templateData: { email: trimmed, source, signupTime },
+        },
+      }),
+    ]);
   };
 
   return (
