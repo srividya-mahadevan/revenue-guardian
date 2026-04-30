@@ -1,28 +1,29 @@
 import { AppLayout } from "@/components/command-center/AppLayout";
-import { RecoveryQueue } from "@/components/command-center/RecoveryQueue";
+import { LiveOutbox } from "@/components/command-center/LiveOutbox";
 import { SectionExplainer } from "@/components/command-center/SectionExplainer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const stages = [
-  ["Queued", "The action is ready and waiting to be sent."],
-  ["Delivered", "The message or workflow reached the intended channel."],
+  ["Queued", "Draft is ready and waiting for the cool-off window."],
+  ["Sent", "Fidion just dispatched the personalized outreach via HubSpot."],
+  ["Delivered", "The message reached the recipient's inbox."],
   ["Opened", "The recipient engaged with the message."],
   ["Replied", "The customer or owner responded."],
-  ["Recovered", "The account risk was resolved and ARR is counted as protected."],
+  ["Recovered", "Risk resolved. ARR counted as protected."],
 ];
 
 const Recovery = () => (
-  <AppLayout title="Recovery Queue" subtitle="Track every revenue recovery action">
+  <AppLayout title="Recovery Queue" subtitle="Live Outbox — every message Fidion has sent on your behalf">
     <SectionExplainer title="What happens in recovery">
-      Fidion connects each signal to a playbook, then tracks the action through delivery, engagement, reply, and recovery. In this demo, the button simulates those downstream events locally.
+      Each signal becomes a draft. Fidion personalizes it with the right decision maker, sends it through the connected channel, and tracks delivery, opens, and replies in real time. Click any row to expand the full transcript.
     </SectionExplainer>
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div className="lg:col-span-2">
-        <RecoveryQueue />
+        <LiveOutbox />
       </div>
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Status guide</CardTitle>
+          <CardTitle className="text-lg">Lifecycle</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {stages.map(([label, text]) => (
