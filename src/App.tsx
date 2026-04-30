@@ -17,6 +17,7 @@ import Playbooks from "./pages/Playbooks.tsx";
 import Attribution from "./pages/Attribution.tsx";
 import Accounts from "./pages/Accounts.tsx";
 import Demo from "./pages/Demo.tsx";
+import Unsubscribe from "./pages/Unsubscribe.tsx";
 
 const queryClient = new QueryClient();
 
