@@ -13,7 +13,7 @@ export function DemoTourNarrator() {
   return (
     <div
       className={cn(
-        "fixed bottom-6 right-6 z-[70] w-[360px] max-w-[calc(100vw-2rem)]",
+        "fixed bottom-6 right-6 z-[100] w-[360px] max-w-[calc(100vw-2rem)]",
         "rounded-xl border border-primary/30 bg-background/95 backdrop-blur-md shadow-2xl",
         "animate-fade-in",
       )}

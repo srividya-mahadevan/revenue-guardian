@@ -328,7 +328,7 @@ function SpotlightOverlay({ target, visible }: { target: HTMLElement | null; vis
   return (
     <div
       aria-hidden
-      className="fixed inset-0 z-[60] pointer-events-none animate-fade-in"
+      className="fixed inset-0 z-[90] pointer-events-none animate-fade-in"
     >
       <div
         className="absolute rounded-xl ring-2 ring-primary/80 transition-all duration-500 ease-out"
