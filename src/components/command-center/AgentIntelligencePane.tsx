@@ -13,9 +13,18 @@ import { formatUSD, urgencyColor } from "@/lib/urgency";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { CheckCircle2, Database, Linkedin, Wrench, Zap } from "lucide-react";
+import { Database, GitBranch, ShieldCheck, Wrench, Zap } from "lucide-react";
 import { ProposedOutreachCard } from "./ProposedOutreachCard";
 import { getDecisionMaker, personalizeDraft } from "@/lib/outreach";
+import { getActivePillars, getPillarRadarData } from "@/lib/pillars";
+import {
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
+  ResponsiveContainer,
+} from "recharts";
 
 export interface IntelligenceSignal {
   id: string;
@@ -46,12 +55,13 @@ function ContextPulse({ domain }: { domain?: string | null }) {
   return (
     <div className="rounded-lg border border-border bg-surface p-4">
       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-        Context Pulse
+        Context Pulse · SOC2 enrichment chain
       </p>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {[
           { label: "CRM", icon: Database, status: "synced" },
-          { label: "LinkedIn", icon: Linkedin, status: "fresh" },
+          { label: "ZoomInfo API", icon: Database, status: "verified" },
+          { label: "Bounce Logs", icon: ShieldCheck, status: "clean" },
           { label: "Product", icon: Zap, status: "live" },
         ].map(({ label, icon: Icon, status }) => (
           <div key={label} className="flex items-center gap-2 rounded-md border border-border bg-background p-2">
@@ -72,6 +82,39 @@ function ContextPulse({ domain }: { domain?: string | null }) {
           ▸ context.bind <span className="text-foreground">domain={domain}</span>
         </p>
       )}
+    </div>
+  );
+}
+
+function PillarRadar({ signal }: { signal: IntelligenceSignal }) {
+  const data = useMemo(() => getPillarRadarData(signal), [signal]);
+  return (
+    <div className="rounded-lg border border-border bg-background p-3">
+      <div className="flex items-center justify-between mb-1">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          3-Pillar Divergence
+        </p>
+        <span className="text-[9px] text-muted-foreground font-mono">lower = leak source</span>
+      </div>
+      <div className="h-[180px] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <RadarChart data={data} outerRadius="75%">
+            <PolarGrid stroke="hsl(var(--border))" />
+            <PolarAngleAxis
+              dataKey="pillar"
+              tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
+            />
+            <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
+            <Radar
+              name="Health"
+              dataKey="score"
+              stroke="hsl(var(--primary))"
+              fill="hsl(var(--primary))"
+              fillOpacity={0.35}
+            />
+          </RadarChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }
@@ -110,34 +153,29 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
   const companyName = signal.account?.name ?? signal.account_id ?? "—";
   const decisionMaker = getDecisionMaker(signal.account_id);
   const personalizedBody = personalizeDraft(signal.draft_body, decisionMaker, companyName);
+  const activePillars = Array.from(getActivePillars(signal));
 
-  const handleApprove = async () => {
+  const handleStage = async () => {
     setFlying(true);
-    // Mark the matching outbox row as Sent immediately for the live animation
-    if (typeof (window as any).__fidionMarkSent === "function") {
-      (window as any).__fidionMarkSent(signal.id);
-    }
     const { error: sigErr } = await supabase
       .from("signals")
       .update({ resolved: true })
       .eq("id", signal.id);
     await supabase
       .from("recovery_actions")
-      .update({ status: "sent" })
+      .update({ status: "staged" })
       .eq("signal_id", signal.id);
 
     if (sigErr) {
-      toast.error("Could not update signal");
+      toast.error("Could not stage Rescue Kit");
       setFlying(false);
       return;
     }
-    toast.success(
-      `Personalized outreach sent to ${decisionMaker.name} at ${companyName} via HubSpot API.`,
-      { description: `Subject: ${signal.draft_subject ?? "(no subject)"}` },
-    );
+    toast.success("Rescue Kit routed to #revenue-alerts for approval", {
+      description: `${companyName} · ${activePillars.join(" + ")} divergence flagged`,
+    });
     qc.invalidateQueries({ queryKey: ["signals"] });
     qc.invalidateQueries({ queryKey: ["recovery_actions"] });
-    // Let the fly-out animation play before closing
     window.setTimeout(() => {
       setFlying(false);
       onOpenChange(false);
@@ -167,6 +205,11 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
           <ContextPulse domain={signal.account_domain} />
         </div>
 
+        {/* SECTION 2 — 3-Pillar Radar (NEW) */}
+        <div className="mt-5">
+          <PillarRadar signal={signal} />
+        </div>
+
         {/* Why This Matters */}
         {evidence.length > 0 && (
           <div className="mt-5" data-tour="evidence">
@@ -189,7 +232,7 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
           </div>
         )}
 
-        {/* SECTION 2 — Reasoning Log */}
+        {/* Reasoning Log */}
         <div className="mt-5">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
             Reasoning Log
@@ -211,7 +254,7 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
           </div>
         </div>
 
-        {/* SECTION 3 — Self-Healing Action */}
+        {/* Self-Healing Action */}
         {signal.self_heal_action && (
           <div className="mt-5" data-tour="self-heal">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
@@ -247,10 +290,10 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
           </div>
         </div>
 
-        {/* Proposed Outreach — high-fidelity, personalized */}
+        {/* The Rescue Kit (renamed) */}
         <div className="mt-4" data-tour="outreach">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-            Proposed Outreach
+            The Rescue Kit
           </p>
           <div className={flying ? "animate-fly-out-right" : ""}>
             <ProposedOutreachCard
@@ -267,9 +310,9 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Snooze
           </Button>
-          <Button data-tour="approve-btn" onClick={handleApprove} className="gap-1.5">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            Approve & Send
+          <Button data-tour="approve-btn" onClick={handleStage} className="gap-1.5">
+            <GitBranch className="h-3.5 w-3.5" />
+            Stage in SFDC &amp; Push to Slack
           </Button>
         </div>
       </SheetContent>
