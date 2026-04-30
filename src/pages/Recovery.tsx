@@ -1,29 +1,29 @@
 import { AppLayout } from "@/components/command-center/AppLayout";
-import { LiveOutbox } from "@/components/command-center/LiveOutbox";
+import { ApprovalAuditLog } from "@/components/command-center/ApprovalAuditLog";
 import { SectionExplainer } from "@/components/command-center/SectionExplainer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const stages = [
-  ["Queued", "Draft is ready and waiting for the cool-off window."],
-  ["Sent", "Fidion just dispatched the personalized outreach via HubSpot."],
-  ["Delivered", "The message reached the recipient's inbox."],
-  ["Opened", "The recipient engaged with the message."],
-  ["Replied", "The customer or owner responded."],
-  ["Recovered", "Risk resolved. ARR counted as protected."],
+  ["Detected", "Fidion picks up a leak signal from the connected systems."],
+  ["Staged", "A Rescue Kit is composed with the recommended action and decision-maker."],
+  ["Routed", "Pushed to #revenue-alerts and staged in SFDC for human approval."],
+  ["Approved", "An owner confirms the action — every approval is logged with user attribution."],
+  ["Executed", "Action is run through the connected channel inside SOC2 guardrails."],
+  ["Recovered", "Risk resolved. ARR counted as protected and added to the ledger."],
 ];
 
 const Recovery = () => (
-  <AppLayout title="Recovery Queue" subtitle="Live Outbox — every message Fidion has sent on your behalf">
-    <SectionExplainer title="What happens in recovery">
-      Each signal becomes a draft. Fidion personalizes it with the right decision maker, sends it through the connected channel, and tracks delivery, opens, and replies in real time. Click any row to expand the full transcript.
+  <AppLayout title="Approval Audit Log" subtitle="Enterprise-grade record of every Rescue Kit Fidion has staged">
+    <SectionExplainer title="Why an audit log, not an outbox">
+      Fidion never sends autonomously. Every Rescue Kit is staged in your CRM and pushed to Slack for a human to approve. This page is the immutable trail — who approved what, when, and against which compliance check.
     </SectionExplainer>
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div className="lg:col-span-2">
-        <LiveOutbox />
+        <ApprovalAuditLog />
       </div>
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Lifecycle</CardTitle>
+          <CardTitle className="text-lg">Audit lifecycle</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {stages.map(([label, text]) => (
