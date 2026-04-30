@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/command-center/AppSidebar";
 import { MetricsGlossarySheet } from "@/components/command-center/MetricsGlossarySheet";
+import { LiveSignalSeeder } from "@/components/command-center/LiveSignalSeeder";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -22,6 +23,7 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
               {subtitle && <p className="text-xs text-muted-foreground mt-0.5 truncate">{subtitle}</p>}
             </div>
             <div className="flex items-center gap-3">
+              <LiveSignalSeeder />
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
                 <span className="text-xs text-muted-foreground">Live</span>
