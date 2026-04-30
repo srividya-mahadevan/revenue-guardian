@@ -48,8 +48,36 @@ export function SignalsFeed() {
   const { data: signals, isLoading, isError } = useSignals();
   const [selected, setSelected] = useState<IntelligenceSignal | null>(null);
   const [open, setOpen] = useState(false);
+  const [locallyHidden, setLocallyHidden] = useState<Set<string>>(new Set());
 
-  const active = (signals ?? []).filter((s: any) => !s.resolved);
+  // Listen for "signal-staged" events from the Agent Intelligence pane and
+  // hide the row locally for 90s — gives the satisfying "approved → leaves
+  // the queue" beat without ever permanently emptying the feed.
+  useEffect(() => {
+    const onStaged = (e: Event) => {
+      const id = (e as CustomEvent<{ id: string }>).detail?.id;
+      if (!id) return;
+      setLocallyHidden((prev) => {
+        const next = new Set(prev);
+        next.add(id);
+        return next;
+      });
+      window.setTimeout(() => {
+        setLocallyHidden((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+      }, 90_000);
+    };
+    window.addEventListener("fidion:signal-staged", onStaged);
+    return () => window.removeEventListener("fidion:signal-staged", onStaged);
+  }, []);
+
+  const allActive = (signals ?? []).filter((s: any) => !s.resolved);
+  // Defensive: if hiding would empty the feed, show everything anyway.
+  const wouldBeEmpty = allActive.length > 0 && allActive.every((s: any) => locallyHidden.has(s.id));
+  const active = wouldBeEmpty ? allActive : allActive.filter((s: any) => !locallyHidden.has(s.id));
 
   // Expose a global helper so the demo tour (and any external trigger) can
   // open the Agent Intelligence Pane for a specific signal id.
