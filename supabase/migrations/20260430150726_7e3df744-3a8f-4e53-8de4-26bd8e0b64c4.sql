@@ -1,0 +1,1 @@
+CREATE POLICY "demo insert signals" ON public.signals FOR INSERT TO anon, authenticated WITH CHECK (true);
