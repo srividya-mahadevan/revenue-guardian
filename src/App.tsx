@@ -17,6 +17,7 @@ import Playbooks from "./pages/Playbooks.tsx";
 import Attribution from "./pages/Attribution.tsx";
 import Accounts from "./pages/Accounts.tsx";
 import Demo from "./pages/Demo.tsx";
+import Unsubscribe from "./pages/Unsubscribe.tsx";
 
 const queryClient = new QueryClient();
 
@@ -39,6 +40,7 @@ const App = () => (
               <Route path="/accounts" element={<Accounts />} />
               <Route path="/demo" element={<Demo />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/unsubscribe" element={<Unsubscribe />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
