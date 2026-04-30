@@ -157,16 +157,16 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
 
   const handleStage = async () => {
     setFlying(true);
-    const { error: sigErr } = await supabase
-      .from("signals")
-      .update({ resolved: true })
-      .eq("id", signal.id);
-    await supabase
+    // NOTE: We deliberately do NOT mark the signal as resolved in the DB.
+    // The feed must always stay full for the live demo. Instead, we update
+    // the recovery action status and emit a window event so the feed can
+    // hide this row locally for ~90s before it reappears.
+    const { error: actErr } = await supabase
       .from("recovery_actions")
       .update({ status: "staged" })
       .eq("signal_id", signal.id);
 
-    if (sigErr) {
+    if (actErr) {
       toast.error("Could not stage Rescue Kit");
       setFlying(false);
       return;
@@ -174,7 +174,7 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
     toast.success("Rescue Kit routed to #revenue-alerts for approval", {
       description: `${companyName} · ${activePillars.join(" + ")} divergence flagged`,
     });
-    qc.invalidateQueries({ queryKey: ["signals"] });
+    window.dispatchEvent(new CustomEvent("fidion:signal-staged", { detail: { id: signal.id } }));
     qc.invalidateQueries({ queryKey: ["recovery_actions"] });
     window.setTimeout(() => {
       setFlying(false);
