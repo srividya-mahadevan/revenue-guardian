@@ -159,6 +159,10 @@ export function SignalsFeed() {
                     )}
                     {account?.cohort && <CohortBadge cohort={account.cohort} />}
                     <Badge variant="outline" className="text-[10px]">{signal.signal_type}</Badge>
+                    <span className="ml-auto flex items-center gap-1.5 pl-2">
+                      <span className="text-[9px] uppercase tracking-wider text-muted-foreground/80">Telemetry</span>
+                      <TelemetryDots signal={signal} />
+                    </span>
                   </div>
                   <p className="text-xs text-muted-foreground truncate">{signal.description}</p>
                   {signal.neglect_timeline && (
