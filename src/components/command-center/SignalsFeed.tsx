@@ -38,8 +38,8 @@ export function SignalsFeed() {
         confidence: signal.confidence,
         draft_subject: signal.draft_subject,
         draft_body: signal.draft_body,
-        evidence: signal.evidence,
-        reasoning: signal.reasoning,
+        evidence: signal.evidence as any,
+        reasoning: signal.reasoning as any,
         self_heal_action: signal.self_heal_action,
         account_domain: signal.account_domain,
         account: account
