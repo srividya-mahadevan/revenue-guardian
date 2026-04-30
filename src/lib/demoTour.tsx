@@ -216,19 +216,15 @@ export function DemoTourProvider({ children }: { children: ReactNode }) {
       if (cancelRef.current.cancelled) return;
     }
 
-    // Hold loop — respects pause.
+    // Hold loop — respects pause. Each tick adds 100ms only when not paused.
     const hold = step.holdMs ?? DEFAULT_HOLD;
-    const start = Date.now();
     let elapsed = 0;
     while (elapsed < hold) {
       await new Promise((r) => setTimeout(r, 100));
       if (cancelRef.current.cancelled) return;
-      if (!pausedRef.current) elapsed = Date.now() - start - (elapsed === 0 ? 0 : 0);
-      else { /* freeze */ }
+      if (!pausedRef.current) elapsed += 100;
     }
 
-    // Advance via the ref so skip() works during hold.
-    advanceRef.current = null;
     const next = idx + 1;
     if (next >= tourSteps.length) stop();
     else runStep(next);
