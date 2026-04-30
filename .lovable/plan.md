@@ -1,52 +1,38 @@
-## What's wrong
+## Goal
 
-Today, "Run demo" on `/demo` only lights up six static cards in a row. It doesn't actually drive the dashboard — the Signals feed, Agent Pane, Outbox, KPIs, and Attribution view stay untouched. For a YC reviewer landing on the app, the demo should *narrate the product by using it*, not by reading a list.
+When someone submits the waitlist form, send two emails:
+1. A warm confirmation to the person who joined ("Srividya from Fidion")
+2. A notification to `hello@fidion.ca` so you know about every new signup
 
-## Plan — turn Demo into a live, full-app tour
+Both go through the verified `notify.digitaliqstrategy.com` sender domain.
 
-Build a single guided tour controller that:
+## Steps
 
-1. Navigates between routes for the user.
-2. Highlights the relevant area on each page with a soft spotlight.
-3. Programmatically triggers real interactions (open the Agent Pane, fire Approve, advance Outbox lifecycle) so the dashboard *visibly works* end-to-end.
-4. Shows a small floating narrator (bottom-right) with current step + Pause / Skip / Restart.
+1. **Set up email infrastructure** (queue, suppression, retry handling) on top of the already-verified domain.
 
-### Step sequence (each ≈ 3–5 s)
+2. **Scaffold the transactional email Edge Function** (`send-transactional-email`) plus the unsubscribe page.
 
-| # | Route | Action | Narrator copy |
-|---|---|---|---|
-| 1 | `/dashboard` | Spotlight KPI bar, pulse "Leaked Revenue" | "Fidion watches every account. Right now, $X is at risk." |
-| 2 | `/dashboard` | Spotlight Signals Feed; auto-scroll first signal into view | "It just flagged Loom — usage dropped, owner went quiet." |
-| 3 | `/dashboard` | Programmatically open Agent Intelligence Pane for that signal | "Here's how it thinks." |
-| 4 | (pane open) | Reasoning log streams (already animated); spotlight Evidence section | "Three signals, weighted. Ninety-one percent confidence." |
-| 5 | (pane open) | Spotlight Self-Healing Action card | "While we watched, it cleaned the CRM owner field." |
-| 6 | (pane open) | Spotlight Proposed Outreach card | "And drafted this — addressed to the real decision maker, in his voice." |
-| 7 | (pane open) | Programmatically click Approve & Send | Toast fires, fly-out animation plays |
-| 8 | `/recovery` | Navigate, spotlight the new "Sent" row, let it auto-advance Sent → Delivered → Opened | "Tracked through the whole lifecycle." |
-| 9 | `/attribution` | Spotlight the Treatment vs Control delta | "Treatment cohort recovered 3.2× more ARR than control." |
-| 10 | `/dashboard` | Return home, spotlight "Incremental ARR" KPI now ticking up | "That's the loop. One signal → one recovered renewal, in under sixty seconds." |
+3. **Create two React Email templates** in `supabase/functions/_shared/transactional-email-templates/`:
+   - `waitlist-confirmation.tsx` — sent to the new signup. Warm, brief, on-brand (Fidion dark theme accents on a white email body, signed "Srividya from Fidion"). Mentions they're on the early-access list and that the team will reach out soon. No CTA pressure.
+   - `waitlist-admin-notification.tsx` — sent to `hello@fidion.ca`. Plain internal-style note: "New waitlist signup", email address, source, timestamp.
+   - Register both in `registry.ts`.
 
-### Mechanics
+4. **Wire the trigger** wherever the waitlist insert happens (the landing page form). After the successful `supabase.from('waitlist').insert(...)`, fire two `supabase.functions.invoke('send-transactional-email', ...)` calls in parallel — one per template — each with a stable `idempotencyKey` derived from the new row id so retries never double-send.
 
-- **`src/lib/demoTour.ts`** — small state machine: `useDemoTour()` hook + `DemoTourProvider` mounted in `App.tsx`. Holds `currentStep`, `running`, `paused`. Exposes `start()`, `pause()`, `resume()`, `skip()`, `stop()`.
-- **`src/components/command-center/DemoTour.tsx`** — floating narrator card (fixed bottom-right): step counter, copy, progress bar, Pause/Skip/Stop buttons. Renders only when tour is running.
-- **`src/components/command-center/Spotlight.tsx`** — overlay that takes a CSS selector or `ref`, renders a dimmed backdrop with a cut-out around the target (using `getBoundingClientRect` + an SVG mask or a positioned `box-shadow: 0 0 0 9999px rgba(0,0,0,.55)` ring). Auto-scrolls the target into view.
-- **Targets** — add `data-tour="kpi-leaked"`, `data-tour="signals-feed"`, `data-tour="signal-card"`, `data-tour="evidence"`, `data-tour="self-heal"`, `data-tour="outreach"`, `data-tour="approve-btn"`, `data-tour="outbox-row"`, `data-tour="attribution-delta"`, `data-tour="kpi-incremental"` to the relevant existing components. Tour resolves by `[data-tour="…"]` so we don't tightly couple to class names.
-- **Navigation** — use `useNavigate()` inside the tour controller to move between routes between steps.
-- **Programmatic interactions** — expose two tiny global helpers (matches existing `__fidionMarkSent` pattern): `window.__fidionOpenSignal(signalId)` mounted by Signals/Index page, and the existing `__fidionMarkSent` is already used by LiveOutbox. Approve is fired by reading the data-attribute button and calling `.click()`.
-- **Demo seed** — pick the Loom signal as the canonical "hero" because it has the richest seeded reasoning + outreach content.
-- **Entry points**:
-  - `/demo` page becomes a one-screen launcher: title, the existing 6-step storyboard as a *preview* of what's about to happen, big "Start guided tour" button → calls `start()` and navigates to `/dashboard`.
-  - `?demo=1` on any route auto-starts the tour on mount (handled by the provider).
-  - Keep current `/demo` storyboard cards visible as a static "what you'll see" panel, but they are no longer the demo itself.
-- **Resilience** — if a `data-tour` target isn't in the DOM yet (e.g. data still loading), the controller waits up to 1.5 s with a `MutationObserver` before skipping that step instead of crashing.
-- **Pause / Skip** — Pause halts the timer; Skip advances to the next step; Stop closes the narrator and unmounts the spotlight.
+5. **Create the `/unsubscribe` page** the scaffold expects, styled to match the Fidion landing.
 
-### Acceptance
+6. **Deploy** the Edge Function and confirm.
 
-- Click "Start guided tour" → the browser actually moves through `/dashboard → /dashboard (pane open) → /recovery → /attribution → /dashboard`, with a spotlight on the right element at each step and live interactions firing (pane opens, Approve fires, toast appears, Outbox row advances).
-- Narrator card stays bottom-right with working Pause / Skip / Stop.
-- `?demo=1` on `/dashboard` auto-starts the same tour.
-- No console errors. Tour can be re-run repeatedly. Closing it leaves the dashboard in a clean state (signal stays approved — that's intentional, it shows the loop completed).
+## Technical notes
 
-Approve to build it.
+- From: `Srividya from Fidion <noreply@notify.digitaliqstrategy.com>` (verified subdomain — required by the sender API; the display name is what the user sees).
+- Admin email recipient: `hello@fidion.ca`.
+- The user-facing confirmation will get the system-appended unsubscribe footer automatically (compliance). The admin notification will too — that's fine since it goes to your own inbox.
+- Idempotency keys: `waitlist-confirm-${row.id}` and `waitlist-admin-${row.id}`.
+- No changes to the `waitlist` table or RLS — the existing anon insert policy is sufficient; the Edge Function uses the service role.
+- No new secrets required.
+
+## Out of scope
+
+- Bulk re-engagement / "early access is open!" blast emails — that's marketing and would need a dedicated provider.
+- Editing the existing aggressive outreach drafts (separate thread).
