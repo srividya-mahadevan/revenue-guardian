@@ -170,12 +170,18 @@ export function LiveOutbox() {
                       <div>Subject: <span className="text-foreground">{r.subject}</span></div>
                     </div>
                     <div className="rounded-md border border-border bg-background p-3">
-                      <p
-                        className="text-[12px] text-foreground/90 whitespace-pre-line leading-relaxed"
+                      <div
+                        className="text-[12px] text-foreground/90 leading-relaxed space-y-2.5"
                         style={{ fontFamily: "Georgia, ui-serif, serif" }}
                       >
-                        {r.body || "(draft pending)"}
-                      </p>
+                        {(r.body || "(draft pending)")
+                          .split(/\n\s*\n/)
+                          .map((para, i) => (
+                            <p key={i} className="whitespace-pre-line">
+                              {para.trim()}
+                            </p>
+                          ))}
+                      </div>
                     </div>
                   </div>
                 </CollapsibleContent>

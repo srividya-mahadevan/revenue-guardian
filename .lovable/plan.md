@@ -1,46 +1,72 @@
-# Keep the Signals Feed Always Full
+## Diagnosis
 
-## Problem
-All 8 seeded signals in the database are currently `resolved=true` (every single one). The Signals Feed filters to `resolved=false`, so the dashboard shows an empty feed. Each time a user clicks "Stage in SFDC & Push to Slack" in the Agent Intelligence pane, that signal flips to `resolved=true` permanently — meaning every demo session bleeds the feed dry and never refills it.
+The outreach drafts in the Agent Pane "Rescue Kit" and the Live Outbox render correctly (both already use `whitespace-pre-line` + a serif font), but the **content** stored in the `signals.draft_body` column is malformed:
 
-## Fix Strategy
-Two-layer defense so the feed never empties:
+1. **No paragraph breaks** — 7 of 8 seeded drafts are a single 2–3 sentence blob with no `\n\n`. Rendered as one wall of text that looks like a Slack snippet, not an email.
+2. **Hardcoded names instead of personalization tokens** — `sig_loom` says "Hey Daniel,", `sig_vercel` says "Hi Priya —", `sig_linear` says "Hi Mia —". The `personalizeDraft()` helper looks for `{firstName}` / `{Name}` / `{Company}` placeholders. Since none exist, the personalizer is a no-op and the names happen to match only by coincidence (and would be wrong if the decision-maker directory ever changed).
+3. **No greeting / no sign-off** — emails open with "Saw the dip…" or "Renewal coming up…" with no salutation, and end abruptly with no signature. They don't read as outreach emails — they read as Slack messages.
+4. **No subject-line/body separation in card** — minor, the card already shows Subject in the header. Fine.
 
-### 1. Immediate reset (one-time SQL)
-Run a migration that flips all 8 seeded signals back to `resolved=false` and clears the corresponding `recovery_actions.status` back to `queued`. Restores the dashboard immediately.
+The UI components themselves are correct. The fix is **data-only** (a migration that rewrites the 8 draft bodies) plus a tiny tweak to the renderer for safety.
 
-### 2. Auto-replenish loop (the real fix)
-Change the demo behavior so the feed self-heals after every stage action. Two complementary mechanisms:
+## Changes
 
-- **Soft-resolve in-session, not in DB**: In `AgentIntelligencePane.handleStage`, stop writing `resolved: true` to the `signals` table. Instead, only update `recovery_actions.status = 'staged'` and show the success toast. The signal stays "live" in the DB so the feed remains full across reloads and across sessions for everyone.
-- **Hide-locally for visual feedback**: In `SignalsFeed`, track a session-only `Set<string>` of recently-staged signal ids in component state. When a signal is staged, animate it out of the feed locally (the existing `flying` animation). This preserves the satisfying "approve → it leaves the queue" feedback without permanently destroying data.
-- **Auto-restore after 90 seconds**: After the local-hide, schedule a `setTimeout` that removes the id from the hidden set, so the signal pops back into the feed. This makes the demo feel alive — signals come back like a real ops queue.
+### 1. New migration — rewrite all 8 seeded drafts
 
-### 3. Belt-and-suspenders: nightly DB reset (skipped)
-We are intentionally NOT adding a cron/edge function for this. The two changes above make resets unnecessary — the DB never gets mutated to a permanent "empty" state in the first place.
+For each `sig_*` signal, `UPDATE` `draft_body` to a properly formatted email:
+- Greeting line using `{firstName}` token (so personalization actually fires)
+- Blank line
+- 1–2 short body paragraphs separated by blank lines
+- Blank line
+- Sign-off: `Best,\nSrividya` (matches the Fidion brand voice already used in the waitlist email)
+- Use real `\n\n` paragraph breaks in the SQL string literal (Postgres `E'...'` escape syntax) so they survive into the column as actual newlines.
 
-## Files to change
+Example shape for `sig_loom`:
+```
+Hey {firstName},
 
-**Migration (new):**
-- `supabase/migrations/<timestamp>_reset_demo_signals.sql`
-  - `UPDATE signals SET resolved = false WHERE id LIKE 'sig_%';`
-  - `UPDATE recovery_actions SET status = 'queued', completed_at = NULL WHERE status IN ('staged','sent','completed');`
+Noticed your team has been comparing plans this week — three pricing visits in 48 hours, right after the stage flipped to negotiation.
 
-**`src/components/command-center/AgentIntelligencePane.tsx`:**
-- Remove the `signals.update({ resolved: true })` call in `handleStage`.
-- Keep only the `recovery_actions` status update + toast.
-- Emit a custom window event `fidion:signal-staged` with the signal id so the feed can react.
+Before you map out seats, there are two things teams your size usually miss in the first 30 days. Worth 15 minutes Thursday or Friday?
 
-**`src/components/command-center/SignalsFeed.tsx`:**
-- Add a `useState<Set<string>>` for `locallyHidden` ids.
-- Listen for the `fidion:signal-staged` window event; add the id to the set, then remove it after 90s via `setTimeout`.
-- Filter the rendered list by `!locallyHidden.has(s.id)` in addition to existing filters.
-- If `active.length === 0` at any moment (defensive), force-clear the hidden set so the feed never visually empties.
+Best,
+Srividya
+```
 
-**`src/lib/demoTour.tsx`:** No changes needed — the tour's "approve" step still triggers the same handler, which now stages without resolving.
+All 8 signals get this treatment, each tailored to its scenario (usage drop, champion departure, missed demo, dormant trial, support spike, renewal, expansion). Each draft will be 3 short paragraphs + sign-off, ~60–90 words.
 
-## Why this works
-- DB stays canonical and full forever — every reload shows all 8 signals.
-- Per-session UX still shows the "stage → disappear" beat for narrative punch.
-- After 90s the signal returns, so even a long demo session never runs dry.
-- Zero new infrastructure (no cron, no edge function, no extra table).
+### 2. `src/lib/outreach.ts` — make personalizer slightly more defensive
+
+- If `body` arrives without any `{firstName}` token (legacy data), prepend a `Hi {firstName},\n\n` greeting so nothing renders headless.
+- If `body` lacks a sign-off, append `\n\nBest,\nSrividya`.
+- Keep all existing replacements; this is purely an additive safety net so a future bad draft can't render as a single naked sentence again.
+
+### 3. `src/components/command-center/ProposedOutreachCard.tsx` — minor render upgrade
+
+- Switch the body element from `<p>` to `<div>` so paragraph breaks aren't fighting browser default `<p>` margins.
+- Render body by splitting on `\n\n` and emitting one `<p>` per paragraph with proper spacing. This guarantees clean visual separation even if a draft sneaks in with weird whitespace.
+- No layout/style changes besides paragraph spacing.
+
+### 4. `src/components/command-center/LiveOutbox.tsx` — same paragraph-split treatment in the expanded body
+
+Mirror the same split-on-`\n\n` rendering inside the `CollapsibleContent` so expanded outbox messages look like real emails too.
+
+## Out of scope
+
+- Demo tour, pillar radar, signals self-heal logic, audit log, recovery queue — all verified working in the last loop, no changes.
+- No DB schema changes. No RLS changes. No edge function changes.
+- No new dependencies.
+
+## Files
+
+**Created**
+- `supabase/migrations/<timestamp>_rewrite_outreach_drafts.sql`
+
+**Edited**
+- `src/lib/outreach.ts`
+- `src/components/command-center/ProposedOutreachCard.tsx`
+- `src/components/command-center/LiveOutbox.tsx`
+
+## Result
+
+Every "Rescue Kit" draft and every Live Outbox message will render as a properly formatted email: greeting → 1–2 short paragraphs → sign-off, with real visible whitespace between blocks and the recipient's first name correctly substituted via the personalization layer.

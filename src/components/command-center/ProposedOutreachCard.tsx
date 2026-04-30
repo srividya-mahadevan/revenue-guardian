@@ -56,12 +56,18 @@ export function ProposedOutreachCard({
       </div>
 
       <div className="px-4 py-4">
-        <p
-          className="text-[13px] text-foreground/90 whitespace-pre-line leading-relaxed"
+        <div
+          className="text-[13px] text-foreground/90 leading-relaxed space-y-3"
           style={{ fontFamily: "Georgia, ui-serif, serif" }}
         >
-          {body}
-        </p>
+          {body
+            .split(/\n\s*\n/)
+            .map((para, i) => (
+              <p key={i} className="whitespace-pre-line">
+                {para.trim()}
+              </p>
+            ))}
+        </div>
         <div className="mt-4 flex items-center gap-2 text-[10px] text-muted-foreground">
           <Paperclip className="h-3 w-3" />
           <span>Personalized · enriched via ZoomInfo · advisory tone · SOC2 audit logged</span>

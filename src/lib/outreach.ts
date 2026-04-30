@@ -39,13 +39,26 @@ export function personalizeDraft(
   companyName: string,
 ): string {
   if (!body) return "";
-  return body
+  let out = body
     .replace(/\{Name\}/g, dm.name)
     .replace(/\{firstName\}/g, dm.firstName)
     .replace(/\{first_name\}/g, dm.firstName)
     .replace(/\{Company\}/g, companyName)
     .replace(/\{company\}/g, companyName)
     .replace(/\{title\}/g, dm.title);
+
+  // Defensive: ensure every draft renders as a real email even if a
+  // legacy/unformatted body sneaks in without greeting or sign-off.
+  const trimmed = out.trim();
+  const hasGreeting = /^(hi|hey|hello|dear)\b/i.test(trimmed);
+  if (!hasGreeting) {
+    out = `Hi ${dm.firstName},\n\n${trimmed}`;
+  }
+  const hasSignoff = /\b(best|thanks|cheers|sincerely|regards),?\s*\n?\s*\w+\s*$/i.test(out.trim());
+  if (!hasSignoff) {
+    out = `${out.trim()}\n\nBest,\nSrividya`;
+  }
+  return out;
 }
 
 export function channelLabel(ch?: string | null): string {
