@@ -1,36 +1,52 @@
-## What's broken
+## What's wrong
 
-The page crashes when you open it because of a **React Rules of Hooks violation** in `src/components/command-center/AgentIntelligencePane.tsx`.
+Today, "Run demo" on `/demo` only lights up six static cards in a row. It doesn't actually drive the dashboard — the Signals feed, Agent Pane, Outbox, KPIs, and Attribution view stay untouched. For a YC reviewer landing on the app, the demo should *narrate the product by using it*, not by reading a list.
 
-The component calls `useState`, `useMemo`, and `useEffect` at the top, then does an **early `return` when `signal` is null** (line 99–105), and *after* that early return calls **another `useState(false)` for `flying`** (line 113). The number of hooks called changes between renders → React throws:
+## Plan — turn Demo into a live, full-app tour
 
-> Rendered more hooks than during the previous render.
+Build a single guided tour controller that:
 
-This trips the moment you click any signal in the feed (or any time the pane re-renders with/without a signal), taking the whole dashboard down.
+1. Navigates between routes for the user.
+2. Highlights the relevant area on each page with a soft spotlight.
+3. Programmatically triggers real interactions (open the Agent Pane, fire Approve, advance Outbox lifecycle) so the dashboard *visibly works* end-to-end.
+4. Shows a small floating narrator (bottom-right) with current step + Pause / Skip / Restart.
 
-A second, smaller issue: `useRecoveryActions` only selects `signal_type, severity, description` from the joined `signals` row, so the Live Outbox falls back to the placeholder "Quick check-in" subject and shows a blank body for every row — meaning the per-account unique drafts aren't actually visible.
+### Step sequence (each ≈ 3–5 s)
 
-## Fix plan
+| # | Route | Action | Narrator copy |
+|---|---|---|---|
+| 1 | `/dashboard` | Spotlight KPI bar, pulse "Leaked Revenue" | "Fidion watches every account. Right now, $X is at risk." |
+| 2 | `/dashboard` | Spotlight Signals Feed; auto-scroll first signal into view | "It just flagged Loom — usage dropped, owner went quiet." |
+| 3 | `/dashboard` | Programmatically open Agent Intelligence Pane for that signal | "Here's how it thinks." |
+| 4 | (pane open) | Reasoning log streams (already animated); spotlight Evidence section | "Three signals, weighted. Ninety-one percent confidence." |
+| 5 | (pane open) | Spotlight Self-Healing Action card | "While we watched, it cleaned the CRM owner field." |
+| 6 | (pane open) | Spotlight Proposed Outreach card | "And drafted this — addressed to the real decision maker, in his voice." |
+| 7 | (pane open) | Programmatically click Approve & Send | Toast fires, fly-out animation plays |
+| 8 | `/recovery` | Navigate, spotlight the new "Sent" row, let it auto-advance Sent → Delivered → Opened | "Tracked through the whole lifecycle." |
+| 9 | `/attribution` | Spotlight the Treatment vs Control delta | "Treatment cohort recovered 3.2× more ARR than control." |
+| 10 | `/dashboard` | Return home, spotlight "Incremental ARR" KPI now ticking up | "That's the loop. One signal → one recovered renewal, in under sixty seconds." |
 
-### 1. AgentIntelligencePane — move all hooks above the early return
-- Move `const [flying, setFlying] = useState(false);` up next to the other `useState`/`useMemo`/`useEffect` calls (above the `if (!signal) return ...`).
-- Keep the empty-sheet early return, but only after every hook has been called unconditionally.
+### Mechanics
 
-### 2. useRecoveryActions — fetch the fields LiveOutbox actually needs
-Update the `.select(...)` to include the draft fields and channel:
-```
-signals(signal_type, severity, description, draft_subject, draft_body, recommended_channel)
-```
-This makes each Outbox row render its real, hand-written draft and correct channel icon (Email vs LinkedIn) instead of the generic fallback.
+- **`src/lib/demoTour.ts`** — small state machine: `useDemoTour()` hook + `DemoTourProvider` mounted in `App.tsx`. Holds `currentStep`, `running`, `paused`. Exposes `start()`, `pause()`, `resume()`, `skip()`, `stop()`.
+- **`src/components/command-center/DemoTour.tsx`** — floating narrator card (fixed bottom-right): step counter, copy, progress bar, Pause/Skip/Stop buttons. Renders only when tour is running.
+- **`src/components/command-center/Spotlight.tsx`** — overlay that takes a CSS selector or `ref`, renders a dimmed backdrop with a cut-out around the target (using `getBoundingClientRect` + an SVG mask or a positioned `box-shadow: 0 0 0 9999px rgba(0,0,0,.55)` ring). Auto-scrolls the target into view.
+- **Targets** — add `data-tour="kpi-leaked"`, `data-tour="signals-feed"`, `data-tour="signal-card"`, `data-tour="evidence"`, `data-tour="self-heal"`, `data-tour="outreach"`, `data-tour="approve-btn"`, `data-tour="outbox-row"`, `data-tour="attribution-delta"`, `data-tour="kpi-incremental"` to the relevant existing components. Tour resolves by `[data-tour="…"]` so we don't tightly couple to class names.
+- **Navigation** — use `useNavigate()` inside the tour controller to move between routes between steps.
+- **Programmatic interactions** — expose two tiny global helpers (matches existing `__fidionMarkSent` pattern): `window.__fidionOpenSignal(signalId)` mounted by Signals/Index page, and the existing `__fidionMarkSent` is already used by LiveOutbox. Approve is fired by reading the data-attribute button and calling `.click()`.
+- **Demo seed** — pick the Loom signal as the canonical "hero" because it has the richest seeded reasoning + outreach content.
+- **Entry points**:
+  - `/demo` page becomes a one-screen launcher: title, the existing 6-step storyboard as a *preview* of what's about to happen, big "Start guided tour" button → calls `start()` and navigates to `/dashboard`.
+  - `?demo=1` on any route auto-starts the tour on mount (handled by the provider).
+  - Keep current `/demo` storyboard cards visible as a static "what you'll see" panel, but they are no longer the demo itself.
+- **Resilience** — if a `data-tour` target isn't in the DOM yet (e.g. data still loading), the controller waits up to 1.5 s with a `MutationObserver` before skipping that step instead of crashing.
+- **Pause / Skip** — Pause halts the timer; Skip advances to the next step; Stop closes the narrator and unmounts the spotlight.
 
-### 3. Sanity sweep
-- Quick read of `SignalsFeed` and the other components touched in the last two passes to make sure no other component has the same "hook after early return" pattern.
-- Verify `recovered` column is present on `recovery_actions` (it's referenced in `LiveOutbox.normalize`); if missing, default to `false` in the normalize call instead of touching the DB.
+### Acceptance
 
-## Acceptance
-- Opening the dashboard no longer crashes.
-- Clicking a signal opens the Agent Intelligence pane, reasoning steps stream in, and Approve & Send still triggers the fly-out animation + toast.
-- `/recovery` Live Outbox shows 8 rows, each with a unique subject and unique serif-formatted body when expanded.
-- No console errors, no TypeScript errors.
+- Click "Start guided tour" → the browser actually moves through `/dashboard → /dashboard (pane open) → /recovery → /attribution → /dashboard`, with a spotlight on the right element at each step and live interactions firing (pane opens, Approve fires, toast appears, Outbox row advances).
+- Narrator card stays bottom-right with working Pause / Skip / Stop.
+- `?demo=1` on `/dashboard` auto-starts the same tour.
+- No console errors. Tour can be re-run repeatedly. Closing it leaves the dashboard in a clean state (signal stays approved — that's intentional, it shows the loop completed).
 
-Approve to ship the fix.
+Approve to build it.
