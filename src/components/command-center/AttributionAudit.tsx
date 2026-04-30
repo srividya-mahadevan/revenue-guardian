@@ -44,7 +44,7 @@ export function AttributionAudit() {
               </div>
             </div>
 
-            <div className="rounded-md border border-primary/20 bg-primary/5 p-3 space-y-2">
+            <div className="rounded-md border border-primary/20 bg-primary/5 p-3 space-y-2" data-tour="attribution-delta">
               <p className="text-xs text-muted-foreground">
                 Formula: (treatment recovery rate − control recovery rate) × treatment ARR at risk.
               </p>

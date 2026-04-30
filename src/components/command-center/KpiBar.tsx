@@ -101,43 +101,51 @@ export function KpiBar() {
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-      <Stat
-        label="Total Monitored ARR"
-        value={formatUSD(monitoredArr)}
-        icon={Activity}
-        hint={`${accounts?.length ?? 0} accounts under watch`}
-        help="Total annual recurring revenue across every account Fidion is currently monitoring for risk and expansion signals."
-        loading={la}
-        withSpark
-      />
-      <Stat
-        label="Leaked Revenue"
-        value={formatUSD(leakedRevenue)}
-        icon={Droplets}
-        hint={`${signals?.filter((s: any) => !s.resolved).length ?? 0} open signals`}
-        help="ARR currently at risk — the sum of unresolved signals weighted by the affected account ARR. Goes down when you resolve a signal."
-        loading={ls}
-        withSpark
-        trendDown
-      />
-      <Stat
-        label="Active Recoveries"
-        value={String(activeRecoveries)}
-        icon={AlertTriangle}
-        hint={`${actions?.filter((a: any) => a.recovered).length ?? 0} recovered total`}
-        help="Recovery actions Fidion is currently running. Each one is a playbook-driven outreach in flight."
-        loading={lr}
-      />
-      <Stat
-        label="Incremental ARR"
-        value={attribution ? formatUSD(attribution.incrementalArrUsd) : "—"}
-        icon={Sparkles}
-        hint="30-day delta · vs control"
-        help="ARR successfully recovered because Fidion outperformed the control cohort over the last 30 days. (treatment_rate − control_rate) × ARR at risk."
-        loading={lt}
-        withSpark
-        glow
-      />
+      <div data-tour="kpi-monitored">
+        <Stat
+          label="Total Monitored ARR"
+          value={formatUSD(monitoredArr)}
+          icon={Activity}
+          hint={`${accounts?.length ?? 0} accounts under watch`}
+          help="Total annual recurring revenue across every account Fidion is currently monitoring for risk and expansion signals."
+          loading={la}
+          withSpark
+        />
+      </div>
+      <div data-tour="kpi-leaked">
+        <Stat
+          label="Leaked Revenue"
+          value={formatUSD(leakedRevenue)}
+          icon={Droplets}
+          hint={`${signals?.filter((s: any) => !s.resolved).length ?? 0} open signals`}
+          help="ARR currently at risk — the sum of unresolved signals weighted by the affected account ARR. Goes down when you resolve a signal."
+          loading={ls}
+          withSpark
+          trendDown
+        />
+      </div>
+      <div data-tour="kpi-active">
+        <Stat
+          label="Active Recoveries"
+          value={String(activeRecoveries)}
+          icon={AlertTriangle}
+          hint={`${actions?.filter((a: any) => a.recovered).length ?? 0} recovered total`}
+          help="Recovery actions Fidion is currently running. Each one is a playbook-driven outreach in flight."
+          loading={lr}
+        />
+      </div>
+      <div data-tour="kpi-incremental">
+        <Stat
+          label="Incremental ARR"
+          value={attribution ? formatUSD(attribution.incrementalArrUsd) : "—"}
+          icon={Sparkles}
+          hint="30-day delta · vs control"
+          help="ARR successfully recovered because Fidion outperformed the control cohort over the last 30 days. (treatment_rate − control_rate) × ARR at risk."
+          loading={lt}
+          withSpark
+          glow
+        />
+      </div>
     </div>
   );
 }
