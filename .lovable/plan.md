@@ -1,77 +1,46 @@
-# Fidion Enterprise Upgrade — Surgical Plan
+# Keep the Signals Feed Always Full
 
-Eight targeted updates. No rebuild. Existing routes, Supabase tables, and infrastructure stay intact.
+## Problem
+All 8 seeded signals in the database are currently `resolved=true` (every single one). The Signals Feed filters to `resolved=false`, so the dashboard shows an empty feed. Each time a user clicks "Stage in SFDC & Push to Slack" in the Agent Intelligence pane, that signal flips to `resolved=true` permanently — meaning every demo session bleeds the feed dry and never refills it.
 
----
+## Fix Strategy
+Two-layer defense so the feed never empties:
 
-## 1. Demo Tour z-index fix
-**File:** `src/components/command-center/DemoTourNarrator.tsx`, `src/lib/demoTour.tsx`
-- Narrator panel currently `z-[70]`, spotlight `z-[60]`. The sticky `AppLayout` header is `z-10` so that's fine, but Sheet/Dialog overlays from Radix sit at `z-50` and can collide. Bump narrator to `z-[100]` and spotlight to `z-[90]` so both always win.
+### 1. Immediate reset (one-time SQL)
+Run a migration that flips all 8 seeded signals back to `resolved=false` and clears the corresponding `recovery_actions.status` back to `queued`. Restores the dashboard immediately.
 
-## 2. Email "Reply" copy + Reply-To header
-**File:** `supabase/functions/_shared/transactional-email-templates/waitlist-confirmation.tsx`
-- Replace the "just hit reply" sentence with: *"You can reply directly to this email, or reach me anytime at hello@fidion.ca."*
+### 2. Auto-replenish loop (the real fix)
+Change the demo behavior so the feed self-heals after every stage action. Two complementary mechanisms:
 
-**File:** `supabase/functions/send-transactional-email/index.ts`
-- Add `reply_to: 'hello@fidion.ca'` field to the enqueue payload alongside `from`. (Process-email-queue forwards arbitrary payload fields to the email API; if `reply_to` isn't auto-honored, also surface it in the rendered HTML headers — confirmed by checking `process-email-queue/index.ts` during implementation.)
-- Redeploy `send-transactional-email`.
+- **Soft-resolve in-session, not in DB**: In `AgentIntelligencePane.handleStage`, stop writing `resolved: true` to the `signals` table. Instead, only update `recovery_actions.status = 'staged'` and show the success toast. The signal stays "live" in the DB so the feed remains full across reloads and across sessions for everyone.
+- **Hide-locally for visual feedback**: In `SignalsFeed`, track a session-only `Set<string>` of recently-staged signal ids in component state. When a signal is staged, animate it out of the feed locally (the existing `flying` animation). This preserves the satisfying "approve → it leaves the queue" feedback without permanently destroying data.
+- **Auto-restore after 90 seconds**: After the local-hide, schedule a `setTimeout` that removes the id from the hidden set, so the signal pops back into the feed. This makes the demo feel alive — signals come back like a real ops queue.
 
-## 3. LinkedIn → ZoomInfo / Bounce Logs scrub (SOC2 polish)
-Replace every LinkedIn icon/string in:
-- `src/components/command-center/AgentIntelligencePane.tsx` — Context Pulse: replace LinkedIn tile with **"ZoomInfo API"** (icon: `Database`) and add a fourth tile **"Bounce Logs"** (icon: `ShieldCheck`).
-- `src/components/command-center/LiveOutbox.tsx` — drop `Linkedin` import; channel icon falls back to `Mail` always (or `MessageSquare` for non-email).
-- `src/components/command-center/ProposedOutreachCard.tsx`, `ReasoningTerminalSheet.tsx`, `src/lib/outreach.ts`, `src/pages/Landing.tsx`, `src/pages/Philosophy.tsx` — remove all LinkedIn references; wherever a "LinkedIn" channel label is used, swap to "ZoomInfo Verified" or "Email (verified sender)".
-- Update `channelLabel()` in `src/lib/outreach.ts` to drop the LinkedIn branch.
+### 3. Belt-and-suspenders: nightly DB reset (skipped)
+We are intentionally NOT adding a cron/edge function for this. The two changes above make resets unnecessary — the DB never gets mutated to a permanent "empty" state in the first place.
 
-## 4. Agent Intelligence Pane → Zero-Liability Orchestrator
-**File:** `src/components/command-center/AgentIntelligencePane.tsx`
+## Files to change
 
-Changes:
-- Section title "Proposed Outreach" → **"The Rescue Kit"**.
-- **New: 3-Pillar Radar Chart** above the Reasoning Log. Use Recharts `RadarChart` with axes **Usage**, **Sentiment**, **Contract**. Data derived from `signal.evidence` (map known evidence labels to pillars; default to mid-values when unknown). Compact ~200px tall, brand `--primary` stroke/fill.
-- Primary CTA renamed: **"Stage in SFDC & Push to Slack"** (icon: `GitBranch` or `Send`).
-- `handleApprove` rewired:
-  - Mark signal `resolved = true` (keep existing query).
-  - Mark `recovery_actions.status = 'staged'` (new status).
-  - Toast: `toast.success("Rescue Kit routed to #revenue-alerts for approval")` with description listing account name + pillar(s) flagged.
-  - Remove the "Personalized outreach sent via HubSpot API" copy and the auto-Outbox `__fidionMarkSent` call (no autonomous sends).
-  - Keep the fly-out animation but reposition target to a new "Slack" pill.
+**Migration (new):**
+- `supabase/migrations/<timestamp>_reset_demo_signals.sql`
+  - `UPDATE signals SET resolved = false WHERE id LIKE 'sig_%';`
+  - `UPDATE recovery_actions SET status = 'queued', completed_at = NULL WHERE status IN ('staged','sent','completed');`
 
-## 5. Telemetry pillar dots in Signals Feed
-**File:** `src/components/command-center/SignalsFeed.tsx`
-- Add a **Telemetry** column rendered as three small dots inline in each row (between description and ARR). Helper `getActivePillars(signal)` inspects `signal.signal_type` + `evidence` to decide which of {Usage, Sentiment, Contract} are the leak source.
-- Inactive dot: `bg-muted` 6px. Active dot: rose if severity='critical' else amber, with `animate-pulse` + soft glow (`shadow-[0_0_8px_currentColor]`).
-- Tooltip on each dot names the pillar.
+**`src/components/command-center/AgentIntelligencePane.tsx`:**
+- Remove the `signals.update({ resolved: true })` call in `handleStage`.
+- Keep only the `recovery_actions` status update + toast.
+- Emit a custom window event `fidion:signal-staged` with the signal id so the feed can react.
 
-## 6. Dashboard polish & seeding
-**New file:** `src/components/command-center/OnboardingChecklist.tsx`
-- Collapsible card (using existing `Collapsible` primitive). Steps: Connect CRM, Review first leak, Approve Rescue Kit, Enable Slack alerts. Local-storage backed completion state. Mounted top-right of `src/pages/Index.tsx` in a 2-col grid above KPI bar.
+**`src/components/command-center/SignalsFeed.tsx`:**
+- Add a `useState<Set<string>>` for `locallyHidden` ids.
+- Listen for the `fidion:signal-staged` window event; add the id to the set, then remove it after 90s via `setTimeout`.
+- Filter the rendered list by `!locallyHidden.has(s.id)` in addition to existing filters.
+- If `active.length === 0` at any moment (defensive), force-clear the hidden set so the feed never visually empties.
 
-**New file:** `src/components/command-center/LiveSignalSeeder.tsx`
-- Hidden dev toggle: small `Zap` icon button in `AppLayout` header (only visible when `localStorage.getItem('fidion-dev')==='1'` OR `?dev=1` query). On click: call `supabase.from('signals').insert(...)` with a fabricated high-urgency row referencing a known account; the existing realtime/refetch will animate it in. Add a fade-up highlight ring via the existing `__fidionMarkSent` pattern (extend with `__fidionFlashSignal`).
-- Insert the toggle into `AppLayout` header next to the Live indicator.
+**`src/lib/demoTour.tsx`:** No changes needed — the tour's "approve" step still triggers the same handler, which now stages without resolving.
 
-## 7. Recovery → ApprovalAuditLog
-**File:** `src/pages/Recovery.tsx` + new `src/components/command-center/ApprovalAuditLog.tsx`
-- Replace `LiveOutbox` rendering on the page with the new audit log table.
-- Columns: **Timestamp · Account · Action Taken · Approving User · Compliance Status**.
-- Source: `recovery_actions` joined to `accounts` + `signals`. Approving user pulled from a deterministic seed (e.g., CSM field on account or hashed account id → "Sarah Chen", "Marcus Patel", etc.). Compliance Status badges: "Verified via Clearbit", "ZoomInfo confirmed", "SOC2 audit trail".
-- Keep the lifecycle sidebar but reframe as "Audit lifecycle".
-
-## 8. Attribution → OutcomeTrackingView
-**File:** `src/pages/Attribution.tsx` + new `src/components/command-center/OutcomeTrackingView.tsx`
-- Hero metric block (large): **Incremental ARR Recovered** (front and center, from `attribution_metrics`).
-- New "Recovery Ledger" table below: columns **Account Name · Signal Source · Milestones · Total ARR Saved**. Source: resolved `signals` joined to `accounts` + `recovery_actions`. Milestones rendered as a compact chip row (e.g., "Detected → Staged → Approved → Recovered").
-- Keep the existing AttributionAudit component but demote to a side card titled "Treatment vs. Control".
-
----
-
-## Technical notes
-- **Recharts**: already installed (used in `chart.tsx`). No new deps.
-- **Edge functions**: only `send-transactional-email` needs redeploy (item 2).
-- **DB**: no schema changes. Item 6 inserts into existing `signals` table (already has public RLS update? — no, only SELECT/UPDATE policies exist). Need to add an INSERT policy for the demo seeder, or perform insert via an existing RPC. **Action:** add a `demo insert signals` RLS policy as a one-line migration so the dev seeder works.
-- **No tables renamed, no auth changes, no email infra changes.**
-
-## Files touched (summary)
-- Edited: `DemoTourNarrator.tsx`, `demoTour.tsx`, `AgentIntelligencePane.tsx`, `SignalsFeed.tsx`, `LiveOutbox.tsx`, `ProposedOutreachCard.tsx`, `ReasoningTerminalSheet.tsx`, `outreach.ts`, `Landing.tsx`, `Philosophy.tsx`, `AppLayout.tsx`, `Index.tsx`, `Recovery.tsx`, `Attribution.tsx`, `waitlist-confirmation.tsx`, `send-transactional-email/index.ts`
-- New: `OnboardingChecklist.tsx`, `LiveSignalSeeder.tsx`, `ApprovalAuditLog.tsx`, `OutcomeTrackingView.tsx`, one tiny migration for demo signal insert policy
+## Why this works
+- DB stays canonical and full forever — every reload shows all 8 signals.
+- Per-session UX still shows the "stage → disappear" beat for narrative punch.
+- After 90s the signal returns, so even a long demo session never runs dry.
+- Zero new infrastructure (no cron, no edge function, no extra table).
