@@ -40,6 +40,7 @@ const App = () => (
               <Route path="/accounts" element={<Accounts />} />
               <Route path="/demo" element={<Demo />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/unsubscribe" element={<Unsubscribe />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
