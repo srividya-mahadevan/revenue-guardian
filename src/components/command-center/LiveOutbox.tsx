@@ -17,7 +17,6 @@ import {
   MailOpen,
   MessageSquareReply,
   Send,
-  Linkedin,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { timeAgo, formatUSD } from "@/lib/urgency";
@@ -135,8 +134,7 @@ export function LiveOutbox() {
           <p className="text-sm text-muted-foreground py-6 text-center">No outreach sent yet.</p>
         )}
         {rows.map((r) => {
-          const isLi = r.channel.toLowerCase() === "linkedin";
-          const ChannelIcon = isLi ? Linkedin : Mail;
+          const ChannelIcon = Mail;
           return (
             <Collapsible key={r.id}>
               <div
