@@ -111,7 +111,7 @@ export function LiveOutbox() {
   }, [actions, progressed]);
 
   return (
-    <Card>
+    <Card data-tour="outbox">
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
           <div>

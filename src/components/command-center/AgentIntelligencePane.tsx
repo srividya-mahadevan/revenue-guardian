@@ -169,7 +169,7 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
 
         {/* Why This Matters */}
         {evidence.length > 0 && (
-          <div className="mt-5">
+          <div className="mt-5" data-tour="evidence">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
               Why this matters
             </p>
@@ -213,7 +213,7 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
 
         {/* SECTION 3 — Self-Healing Action */}
         {signal.self_heal_action && (
-          <div className="mt-5">
+          <div className="mt-5" data-tour="self-heal">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
               Self-Healing Action
             </p>
@@ -248,7 +248,7 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
         </div>
 
         {/* Proposed Outreach — high-fidelity, personalized */}
-        <div className="mt-4">
+        <div className="mt-4" data-tour="outreach">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
             Proposed Outreach
           </p>
@@ -267,7 +267,7 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Snooze
           </Button>
-          <Button onClick={handleApprove} className="gap-1.5">
+          <Button data-tour="approve-btn" onClick={handleApprove} className="gap-1.5">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Approve & Send
           </Button>
