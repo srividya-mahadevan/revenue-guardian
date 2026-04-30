@@ -61,6 +61,7 @@ export function SignalsFeed() {
                 onClick={() => {
                   setSelected({
                     id: signal.id,
+                    account_id: signal.account_id,
                     signal_type: signal.signal_type,
                     severity: signal.severity,
                     description: signal.description,
