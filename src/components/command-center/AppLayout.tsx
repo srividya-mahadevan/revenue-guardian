@@ -19,7 +19,10 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
           <header className="h-14 flex items-center border-b border-border px-4 gap-3 sticky top-0 bg-background/85 backdrop-blur z-10">
             <SidebarTrigger />
             <div className="flex-1 min-w-0">
-              <h1 className="text-base font-semibold leading-none truncate">{title}</h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-base font-semibold leading-none truncate">{title}</h1>
+                {title === "Command Center" && <span className="text-xs text-muted-foreground whitespace-nowrap">Sample data</span>}
+              </div>
               {subtitle && <p className="text-xs text-muted-foreground mt-0.5 truncate">{subtitle}</p>}
             </div>
             <div className="flex items-center gap-3">

@@ -10,6 +10,8 @@ import { toast } from "@/hooks/use-toast";
 import { CheckCircle2, Mail, MailOpen, MessageSquareReply, Send, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HelpTooltip } from "./HelpTooltip";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { getDecisionMaker, personalizeDraft } from "@/lib/outreach";
 
 type Status = "queued" | "delivered" | "opened" | "replied" | "recovered";
 
@@ -61,6 +63,7 @@ function StatusPipeline({ current }: { current: Status }) {
 export function RecoveryQueue() {
   const { data: actions, isLoading, isError } = useRecoveryActions();
   const [overrides, setOverrides] = useState<Record<string, Status>>({});
+  const [pending, setPending] = useState<NonNullable<typeof actions>[number] | null>(null);
 
   const rows = useMemo(() => actions ?? [], [actions]);
 
@@ -150,7 +153,7 @@ export function RecoveryQueue() {
                   size="sm"
                   variant={isQueued ? "default" : "outline"}
                   disabled={!isQueued}
-                  onClick={() => advance(a.id, status)}
+                  onClick={() => setPending(a)}
                 >
                   <Zap className="h-3.5 w-3.5 mr-1.5" />
                   {isQueued ? "Execute Recovery" : label}
@@ -160,6 +163,29 @@ export function RecoveryQueue() {
           );
         })}
       </CardContent>
+      <Dialog open={pending !== null} onOpenChange={(open) => { if (!open) setPending(null); }}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Approve recovery · {pending?.accounts?.name ?? pending?.account_id}</DialogTitle>
+            <DialogDescription>Review the drafted message and bounty before approving this sample recovery.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 min-w-0">
+            <p className="text-sm font-medium break-words">{pending?.signals?.draft_subject ?? "Recovery outreach"}</p>
+            <div className="rounded-md border border-border bg-muted/30 p-3 text-sm whitespace-pre-wrap break-words leading-relaxed">
+              {pending ? personalizeDraft(pending.signals?.draft_body, getDecisionMaker(pending.account_id), pending.accounts?.name ?? pending.account_id) || "No draft available." : ""}
+            </div>
+            <p className="text-sm text-muted-foreground">Bounty: {formatUSD(Number(pending?.bounty_amount_usd ?? 0))} ({Number(pending?.bounty_pct ?? 0)}%)</p>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setPending(null)}>Cancel</Button>
+            <Button disabled={!pending?.signals?.draft_body} onClick={() => {
+              if (!pending?.signals?.draft_body) return;
+              advance(pending.id, normalizeStatus(overrides[pending.id] ?? pending.status, pending.recovered));
+              setPending(null);
+            }}>Approve and Execute</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

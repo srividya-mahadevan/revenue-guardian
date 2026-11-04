@@ -310,9 +310,9 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Snooze
           </Button>
-          <Button data-tour="approve-btn" onClick={handleStage} className="gap-1.5">
+          <Button data-tour="approve-btn" onClick={handleStage} disabled={flying} className="gap-1.5">
             <GitBranch className="h-3.5 w-3.5" />
-            Stage in SFDC &amp; Push to Slack
+            Approve
           </Button>
         </div>
       </SheetContent>

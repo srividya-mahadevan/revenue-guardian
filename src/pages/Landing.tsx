@@ -17,7 +17,7 @@ const pillars = [
   {
     icon: Zap,
     title: "Recover",
-    body: "Autonomous outreach with deterministic safety guardrails. Every action is logged, reviewable, and bounded by policy.",
+    body: "AI drafted outreach with deterministic safety guardrails. A person approves every action before it runs. Every action is logged, reviewable, and bounded by policy.",
   },
 ];
 
@@ -64,8 +64,8 @@ export default function Landing() {
               </h1>
               <p className="mt-6 text-lg text-muted-foreground leading-relaxed">
                 Fidion closes the action gap between signal and save. We detect silent churn,
-                heal stale CRM data, and execute recovery playbooks — autonomously, with
-                deterministic guardrails.
+                 heal stale CRM data, and draft recovery playbooks that run with human approval and
+                 deterministic guardrails.
               </p>
               <div id="waitlist" className="mt-10 flex flex-col items-center gap-4">
                 <WaitlistForm />
