@@ -8,7 +8,7 @@ import { formatUSD } from "@/lib/urgency";
 import { Activity, AlertTriangle, Droplets, Sparkles } from "lucide-react";
 import { HelpTooltip } from "./HelpTooltip";
 import { cn } from "@/lib/utils";
-import { samplePlaybooks } from "@/lib/sampleData";
+import { sampleKpis, samplePlaybooks } from "@/lib/sampleData";
 
 function Sparkline({ trendDown = false }: { trendDown?: boolean }) {
   const points = trendDown
@@ -85,20 +85,11 @@ function Stat({
 
 export function KpiBar() {
   const { data: accounts, isLoading: la } = useAccounts();
-  const { data: signals, isLoading: ls } = useSignals();
-  const { data: actions, isLoading: lr } = useRecoveryActions();
+  const { isLoading: ls } = useSignals();
+  const { isLoading: lr } = useRecoveryActions();
   const { data: attribution, isLoading: lt } = useAttributionWithDollars();
 
-  // Leaked Revenue = ARR currently at risk (sum of unresolved signals' arr_at_stake or account ARR)
-  const leakedRevenue = (signals ?? [])
-    .filter((s: any) => !s.resolved)
-    .reduce(
-      (sum: number, s: any) => sum + Number(s.arr_at_stake ?? s.accounts?.arr_usd ?? 0),
-      0,
-    );
-
   const monitoredArr = (accounts ?? []).reduce((s: number, a: any) => s + Number(a.arr_usd ?? 0), 0);
-  const activeRecoveries = (actions ?? []).filter((a: any) => !a.recovered).length;
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -116,10 +107,10 @@ export function KpiBar() {
       <div data-tour="kpi-leaked">
         <Stat
           label="Leaked Revenue"
-          value={formatUSD(leakedRevenue)}
+          value={formatUSD(sampleKpis.leakedRevenue)}
           icon={Droplets}
-          hint={`${signals?.filter((s: any) => !s.resolved).length ?? 0} open signals`}
-          help="ARR currently at risk — the sum of unresolved signals weighted by the affected account ARR. Goes down when you resolve a signal."
+          hint={`${sampleKpis.highRiskSignals} open signals at high risk`}
+          help="Sample revenue exposed across the three high-risk open signals, rather than the entire monitored portfolio."
           loading={ls}
           withSpark
           trendDown
@@ -128,7 +119,7 @@ export function KpiBar() {
       <div data-tour="kpi-active">
         <Stat
           label="Active Recoveries"
-          value={String(activeRecoveries)}
+          value={String(sampleKpis.activeRecoveries)}
           icon={AlertTriangle}
           hint={`${samplePlaybooks.reduce((total, playbook) => total + playbook.recovered, 0)} recovered total`}
           help="Recovery actions Fidion is currently running. Each one is a playbook-driven outreach in flight."
