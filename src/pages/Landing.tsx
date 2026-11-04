@@ -63,9 +63,7 @@ export default function Landing() {
                 <span className="text-primary">Quietly.</span>
               </h1>
               <p className="mt-6 text-lg text-muted-foreground leading-relaxed">
-                Fidion closes the action gap between signal and save. We detect silent churn,
-                 heal stale CRM data, and draft recovery playbooks that run with human approval and
-                 deterministic guardrails.
+                Fidion closes the action gap between signal and save. We detect silent churn, heal stale CRM data, and draft recovery playbooks that run with human approval and deterministic guardrails.
               </p>
               <div id="waitlist" className="mt-10 flex flex-col items-center gap-4">
                 <WaitlistForm />

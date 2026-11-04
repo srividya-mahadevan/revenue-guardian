@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayedSignalScore, presentSampleSignal, samplePlaybooks } from "./sampleData";
+import { displayedSignalScore, presentSampleSignal, sampleKpis, samplePlaybooks } from "./sampleData";
 
 describe("sample integrity", () => {
   it("reconciles the four campaign funnels to nine recovered", () => {
@@ -8,8 +8,20 @@ describe("sample integrity", () => {
     expect(samplePlaybooks[0]).toMatchObject({ queued: 24, delivered: 23, opened: 15, replied: 7, recovered: 3 });
     for (const pb of samplePlaybooks) {
       const stages = [pb.queued, pb.delivered, pb.opened, pb.replied, pb.recovered];
-      stages.slice(1).forEach((count, index) => expect(count).toBeLessThan(stages[index]));
+      stages.slice(1).forEach((count, index) => expect(count).toBeLessThanOrEqual(stages[index]));
     }
+  });
+  it.each([
+    ["pb_exec_change", 24, 23, 15, 7, 3],
+    ["pb_usage_drop", 31, 30, 19, 8, 3],
+    ["pb_renewal_risk", 18, 18, 12, 5, 2],
+    ["pb_support_spike", 12, 12, 9, 3, 1],
+  ])("matches the requested %s funnel", (id, queued, delivered, opened, replied, recovered) => {
+    expect(samplePlaybooks.find((pb) => pb.playbook_id === id)).toMatchObject({ queued, delivered, opened, replied, recovered });
+  });
+  it("uses the requested high-risk revenue and active counts", () => {
+    expect(sampleKpis).toEqual({ leakedRevenue: 191000, highRiskSignals: 3, activeRecoveries: 3 });
+    expect(sampleKpis.leakedRevenue).toBeLessThan(485000);
   });
   it("keeps demo dates relative and scores distinct despite old stored dates", () => {
     const now = Date.UTC(2027, 2, 1);

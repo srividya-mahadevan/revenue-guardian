@@ -21,7 +21,7 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <h1 className="text-base font-semibold leading-none truncate">{title}</h1>
-                {title === "Command Center" && <span className="text-xs text-muted-foreground whitespace-nowrap">Sample data</span>}
+                {title === "Command Center" && <span className="flex items-center gap-2 shrink-0"><span className="h-2 w-2 rounded-full bg-primary" /><span className="text-xs text-muted-foreground whitespace-nowrap">Sample data</span></span>}
               </div>
               {subtitle && <p className="text-xs text-muted-foreground mt-0.5 truncate">{subtitle}</p>}
             </div>
