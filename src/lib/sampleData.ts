@@ -2,8 +2,8 @@
 export const samplePlaybooks = [
   { playbook_id: "pb_exec_change", name: "Exec Change Recovery", channel: "email", active: true, queued: 24, delivered: 23, opened: 15, replied: 7, recovered: 3, totalActions: 24 },
   { playbook_id: "pb_usage_drop", name: "Usage Drop Recovery", channel: "email", active: true, queued: 21, delivered: 19, opened: 13, replied: 6, recovered: 2, totalActions: 21 },
-  { playbook_id: "pb_renewal_risk", name: "Renewal Risk Recovery", channel: "email", active: true, queued: 18, delivered: 17, opened: 11, replied: 5, recovered: 2, totalActions: 18 },
-  { playbook_id: "pb_support_spike", name: "Support Spike Triage", channel: "email", active: true, queued: 16, delivered: 14, opened: 9, replied: 4, recovered: 2, totalActions: 16 },
+  { playbook_id: "pb_renewal_risk", name: "Renewal Risk Recovery", channel: "multi", active: true, queued: 18, delivered: 17, opened: 11, replied: 5, recovered: 2, totalActions: 18 },
+  { playbook_id: "pb_support_spike", name: "Support Spike Recovery", channel: "slack", active: true, queued: 16, delivered: 14, opened: 9, replied: 4, recovered: 2, totalActions: 16 },
 ];
 
 const signalSamples: Record<string, { daysAgo: number; score: number }> = {

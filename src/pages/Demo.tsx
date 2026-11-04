@@ -8,7 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { useDemoTour } from "@/lib/demoTour";
 
 const storyboard = [
-  { title: "Risk detected", text: "Fidion flags Loom — usage drop, owner gone quiet.", icon: Zap },
+  { title: "Risk detected", text: "Fidion flags Beacon Collaboration — usage drop, owner gone quiet.", icon: Zap },
   { title: "Reasoning streams", text: "Three weighted signals add up to ninety-one percent confidence.", icon: Target },
   { title: "Self-heal fires", text: "It cleans the outdated CRM owner field while you watch.", icon: Sparkles },
   { title: "Outreach drafted", text: "A personalized message — addressed to Daniel, not a template.", icon: Send },

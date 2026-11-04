@@ -21,7 +21,7 @@ export interface TourStep {
 
 const DEFAULT_HOLD = 4500;
 
-// Hero account for the live walkthrough — Loom has the richest seeded content.
+// Hero account for the live walkthrough — Beacon Collaboration has the richest seeded content.
 const HERO_SIGNAL_ID = "sig_loom";
 
 export const tourSteps: TourStep[] = [
@@ -42,7 +42,7 @@ export const tourSteps: TourStep[] = [
   {
     id: "open-pane",
     target: '[data-tour="signals-feed"]',
-    copy: "Let's see what Fidion thinks about Loom.",
+    copy: "Let's see what Fidion thinks about Beacon Collaboration.",
     action: async () => {
       const fn = (window as any).__fidionOpenSignal;
       if (typeof fn === "function") fn(HERO_SIGNAL_ID);
