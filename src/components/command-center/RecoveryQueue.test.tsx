@@ -10,8 +10,9 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 describe("recovery approval", () => {
   it("does not execute when opening or cancelling confirmation", () => {
     render(<RecoveryQueue />);
-    fireEvent.click(screen.getByRole("button", { name: "Execute Recovery" }));
-    expect(screen.getByRole("button", { name: "Execute Recovery" })).toBeEnabled();
+    const execute = screen.getByRole("button", { name: "Execute Recovery" });
+    fireEvent.click(execute);
+    expect(execute).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByRole("button", { name: "Execute Recovery" })).toBeEnabled();
   });
