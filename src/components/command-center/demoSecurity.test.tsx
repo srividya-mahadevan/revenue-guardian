@@ -14,7 +14,7 @@ describe("read-only public demonstration", () => {
   it("approves sample outreach without writing to shared tables", () => {
     vi.useFakeTimers();
     render(<AgentIntelligencePane open onOpenChange={vi.fn()} signal={{ id: "sig_loom", account_id: "acc_loom", signal_type: "pricing_intent", severity: "critical", urgency_score: 92, description: "Sample risk", account: { name: "Beacon Collaboration", arr_usd: 96000 } }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Approve", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     expect(mocks.from).not.toHaveBeenCalled();
   });
   it("seeds sample signals only in the local query cache", () => {
