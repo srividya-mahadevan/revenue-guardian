@@ -23,6 +23,7 @@ export type Database = {
           health_score: number
           id: string
           industry: string | null
+          is_demo: boolean
           name: string
         }
         Insert: {
@@ -33,6 +34,7 @@ export type Database = {
           health_score?: number
           id: string
           industry?: string | null
+          is_demo?: boolean
           name: string
         }
         Update: {
@@ -43,6 +45,7 @@ export type Database = {
           health_score?: number
           id?: string
           industry?: string | null
+          is_demo?: boolean
           name?: string
         }
         Relationships: []
@@ -54,6 +57,7 @@ export type Database = {
           control_recovery_rate: number
           id: string
           incremental_arr_usd: number
+          is_demo: boolean
           period_label: string
           treatment_arr_usd: number
           treatment_recovery_rate: number
@@ -64,6 +68,7 @@ export type Database = {
           control_recovery_rate: number
           id: string
           incremental_arr_usd: number
+          is_demo?: boolean
           period_label: string
           treatment_arr_usd: number
           treatment_recovery_rate: number
@@ -74,6 +79,7 @@ export type Database = {
           control_recovery_rate?: number
           id?: string
           incremental_arr_usd?: number
+          is_demo?: boolean
           period_label?: string
           treatment_arr_usd?: number
           treatment_recovery_rate?: number
@@ -175,6 +181,7 @@ export type Database = {
           default_bounty_pct: number
           description: string | null
           id: string
+          is_demo: boolean
           name: string
           trigger_type: string
         }
@@ -185,6 +192,7 @@ export type Database = {
           default_bounty_pct?: number
           description?: string | null
           id: string
+          is_demo?: boolean
           name: string
           trigger_type: string
         }
@@ -195,6 +203,7 @@ export type Database = {
           default_bounty_pct?: number
           description?: string | null
           id?: string
+          is_demo?: boolean
           name?: string
           trigger_type?: string
         }
@@ -208,6 +217,7 @@ export type Database = {
           completed_at: string | null
           created_at: string
           id: string
+          is_demo: boolean
           playbook_id: string | null
           recovered: boolean
           signal_id: string
@@ -220,6 +230,7 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           id: string
+          is_demo?: boolean
           playbook_id?: string | null
           recovered?: boolean
           signal_id: string
@@ -232,6 +243,7 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           id?: string
+          is_demo?: boolean
           playbook_id?: string | null
           recovered?: boolean
           signal_id?: string
@@ -266,6 +278,7 @@ export type Database = {
           channel: string
           event: string
           id: string
+          is_demo: boolean
           occurred_at: string
           recovery_action_id: string
         }
@@ -273,6 +286,7 @@ export type Database = {
           channel: string
           event: string
           id: string
+          is_demo?: boolean
           occurred_at?: string
           recovery_action_id: string
         }
@@ -280,6 +294,7 @@ export type Database = {
           channel?: string
           event?: string
           id?: string
+          is_demo?: boolean
           occurred_at?: string
           recovery_action_id?: string
         }
@@ -305,6 +320,7 @@ export type Database = {
           draft_subject: string | null
           evidence: Json | null
           id: string
+          is_demo: boolean
           neglect_timeline: Json | null
           reasoning: Json | null
           recommended_channel: string | null
@@ -326,6 +342,7 @@ export type Database = {
           draft_subject?: string | null
           evidence?: Json | null
           id: string
+          is_demo?: boolean
           neglect_timeline?: Json | null
           reasoning?: Json | null
           recommended_channel?: string | null
@@ -347,6 +364,7 @@ export type Database = {
           draft_subject?: string | null
           evidence?: Json | null
           id?: string
+          is_demo?: boolean
           neglect_timeline?: Json | null
           reasoning?: Json | null
           recommended_channel?: string | null
