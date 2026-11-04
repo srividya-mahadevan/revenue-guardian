@@ -8,6 +8,7 @@ import { formatUSD } from "@/lib/urgency";
 import { Activity, AlertTriangle, Droplets, Sparkles } from "lucide-react";
 import { HelpTooltip } from "./HelpTooltip";
 import { cn } from "@/lib/utils";
+import { samplePlaybooks } from "@/lib/sampleData";
 
 function Sparkline({ trendDown = false }: { trendDown?: boolean }) {
   const points = trendDown
@@ -129,7 +130,7 @@ export function KpiBar() {
           label="Active Recoveries"
           value={String(activeRecoveries)}
           icon={AlertTriangle}
-          hint={`${actions?.filter((a: any) => a.recovered).length ?? 0} recovered total`}
+          hint={`${samplePlaybooks.reduce((total, playbook) => total + playbook.recovered, 0)} recovered total`}
           help="Recovery actions Fidion is currently running. Each one is a playbook-driven outreach in flight."
           loading={lr}
         />

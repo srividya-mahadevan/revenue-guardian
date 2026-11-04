@@ -10,14 +10,14 @@ export interface DecisionMaker {
 }
 
 const directory: Record<string, DecisionMaker> = {
-  acc_loom:    { name: "Daniel Reyes",   firstName: "Daniel",  title: "VP Engineering",         email: "daniel.reyes@loom.com",     initial: "D" },
-  acc_vercel:  { name: "Priya Banerjee", firstName: "Priya",   title: "Director, Platform",     email: "priya.banerjee@vercel.com", initial: "P" },
-  acc_retool:  { name: "Jordan Wei",     firstName: "Jordan",  title: "Head of Internal Tools", email: "jordan@retool.com",         initial: "J" },
-  acc_linear:  { name: "Mia Foster",     firstName: "Mia",     title: "Operations Lead",        email: "mia.foster@linear.app",     initial: "M" },
-  acc_notion:  { name: "Hannah Park",    firstName: "Hannah",  title: "Workspace Admin",        email: "hannah.park@notion.so",     initial: "H" },
-  acc_ramp:    { name: "Kenji Sato",     firstName: "Kenji",   title: "Finance Lead",           email: "kenji.sato@ramp.com",       initial: "K" },
-  acc_mercury: { name: "Lara Mendes",    firstName: "Lara",    title: "Controller",             email: "lara.mendes@mercury.com",   initial: "L" },
-  acc_figma:   { name: "Tomás Álvarez",  firstName: "Tomás",   title: "Design Manager",         email: "tomas@figma.com",           initial: "T" },
+  acc_loom:    { name: "Daniel Reyes",   firstName: "Daniel",  title: "VP Engineering",         email: "daniel.reyes@beacon.example", initial: "D" },
+  acc_vercel:  { name: "Priya Banerjee", firstName: "Priya",   title: "Director, Platform",     email: "priya.banerjee@atlas.example", initial: "P" },
+  acc_retool:  { name: "Jordan Wei",     firstName: "Jordan",  title: "Head of Internal Tools", email: "jordan@northwind.example", initial: "J" },
+  acc_linear:  { name: "Mia Foster",     firstName: "Mia",     title: "Operations Lead",        email: "mia.foster@cobalt.example", initial: "M" },
+  acc_notion:  { name: "Hannah Park",    firstName: "Hannah",  title: "Workspace Admin",        email: "hannah.park@sparrowdocs.example", initial: "H" },
+  acc_ramp:    { name: "Kenji Sato",     firstName: "Kenji",   title: "Finance Lead",           email: "kenji.sato@brightpath.example", initial: "K" },
+  acc_mercury: { name: "Lara Mendes",    firstName: "Lara",    title: "Controller",             email: "lara.mendes@lumenbilling.example", initial: "L" },
+  acc_figma:   { name: "Tomás Álvarez",  firstName: "Tomás",   title: "Design Manager",         email: "tomas@harborhealth.example", initial: "T" },
 };
 
 const fallback: DecisionMaker = {

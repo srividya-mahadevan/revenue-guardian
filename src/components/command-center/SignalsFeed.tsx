@@ -12,6 +12,8 @@ import { NeglectSparkline } from "./NeglectSparkline";
 import { getActivePillars, PILLARS, type Pillar } from "@/lib/pillars";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { displayedSignalScore } from "@/lib/sampleData";
 
 function TelemetryDots({ signal }: { signal: any }) {
   const active = getActivePillars(signal);
@@ -87,7 +89,7 @@ export function SignalsFeed() {
       const signal = list.find((s: any) => s.id === signalId) ?? list[0];
       if (!signal) return;
       const account = signal.accounts;
-      const score = decayedScore(signal.urgency_score, signal.detected_at);
+      const score = displayedSignalScore(signal, decayedScore);
       setSelected({
         id: signal.id,
         account_id: signal.account_id,
@@ -146,12 +148,13 @@ export function SignalsFeed() {
             <p className="text-sm text-muted-foreground py-6 text-center">Signals could not load right now.</p>
           )}
           {active.map((signal: any) => {
-            const score = decayedScore(signal.urgency_score, signal.detected_at);
+            const score = displayedSignalScore(signal, decayedScore);
             const level = urgencyLevel(score);
             const account = signal.accounts;
             const arrAtStake = Number(signal.arr_at_stake ?? account?.arr_usd ?? 0);
             return (
-              <button
+              <Button
+                variant="ghost"
                 key={signal.id}
                 type="button"
                 onClick={() => {
@@ -177,7 +180,7 @@ export function SignalsFeed() {
                   });
                   setOpen(true);
                 }}
-                className="w-full text-left flex items-center justify-between gap-3 rounded-md border border-border bg-card p-3 hover:bg-accent/40 hover:border-primary/30 transition-colors group"
+                className="w-full h-auto whitespace-normal text-left font-normal cursor-pointer flex items-center justify-between gap-3 rounded-md border border-border bg-card p-3 hover:bg-accent/40 hover:border-primary/30 transition-colors group"
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -210,7 +213,7 @@ export function SignalsFeed() {
                   </div>
                   <ChevronRight className="h-4 w-4 text-muted-foreground/50 group-hover:text-primary transition-colors" />
                 </div>
-              </button>
+              </Button>
             );
           })}
         </CardContent>

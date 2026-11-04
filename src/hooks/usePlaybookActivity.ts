@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { samplePlaybooks } from "@/lib/sampleData";
 
 export interface PlaybookActivity {
   playbook_id: string;
@@ -32,6 +33,8 @@ export function usePlaybookActivity() {
       (actions ?? []).forEach((a) => actionToPlaybook.set(a.id, a.playbook_id));
 
       return (playbooks ?? []).map((pb) => {
+        const sample = samplePlaybooks.find((item) => item.playbook_id === pb.id);
+        if (sample) return sample;
         const pbActions = (actions ?? []).filter((a) => a.playbook_id === pb.id);
         const pbActionIds = new Set(pbActions.map((a) => a.id));
         const pbEvents = (events ?? []).filter((e) => pbActionIds.has(e.recovery_action_id));
