@@ -1,7 +1,9 @@
 # Fidion surgical fixes
 - [x] Apply exact final homepage, badge, KPI and funnel requirements.
 - [x] Verify all eight contacts and approval flow.
-- [ ] Publish to fidion.ca after the user's decision on public-demo security findings.
+- [x] Restrict public access to fictional samples and remove shared demo writes.
+- [x] Harden flagged email helpers and waitlist validation; verify basic security checks and demo interactions.
+- [x] Request publication of the verified changes to fidion.ca.
 - [x] Fictionalize all demo customer data and source seeds.
 - [x] Align sample metrics, recent timestamps, and urgency scores.
 - [x] Add sample label and approved homepage copy.

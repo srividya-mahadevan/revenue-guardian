@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -35,14 +34,21 @@ export function LiveSignalSeeder() {
     const accountId = ACCOUNT_POOL[Math.floor(Math.random() * ACCOUNT_POOL.length)];
     const signalType = TYPE_POOL[Math.floor(Math.random() * TYPE_POOL.length)];
     const id = `sig_live_${Date.now()}`;
-    const { error } = await supabase.from("signals").insert({
+    qc.setQueryData<any[]>(["signals"], (current) => {
+      const account = current?.find((signal) => signal.account_id === accountId);
+      return [{
       id,
       account_id: accountId,
+      accounts: account?.accounts ?? null,
+      account_domain: account?.account_domain ?? null,
+      resolved: false,
+      draft_subject: "A quick check on your team's activity",
+      draft_body: "Hi {firstName},\n\nI noticed a recent activity drop and wanted to check whether your team needs any help. Would a short troubleshooting walkthrough be useful?\n\nBest,\nSrividya",
       signal_type: signalType,
       severity: "critical",
       description: "Live webhook · sudden 47% usage drop in past 24h",
       urgency_score: 92 + Math.floor(Math.random() * 8),
-      arr_at_stake: 180000 + Math.floor(Math.random() * 200000),
+      arr_at_stake: Number(account?.arr_at_stake ?? 0),
       confidence: 0.91,
       recommended_channel: "email",
       recommended_playbook: "Critical-Touch",
@@ -56,14 +62,10 @@ export function LiveSignalSeeder() {
         { t: "0.4s", label: "context.fetch", detail: "crm + zoominfo synced" },
         { t: "0.8s", label: "playbook.select", detail: "critical-touch" },
       ],
-    } as any);
+      }, ...(current ?? [])].slice(0, 50);
+    });
     setSeeding(false);
-    if (error) {
-      toast.error("Could not seed signal", { description: error.message });
-      return;
-    }
-    toast.success("Live signal received", { description: "Streaming into the feed now." });
-    qc.invalidateQueries({ queryKey: ["signals"] });
+    toast.success("Sample signal received", { description: "Added to your local demo feed." });
   };
 
   return (
