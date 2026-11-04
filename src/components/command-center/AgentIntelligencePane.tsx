@@ -11,8 +11,6 @@ import { Badge } from "@/components/ui/badge";
 import { CohortBadge } from "./CohortBadge";
 import { formatUSD, urgencyColor } from "@/lib/urgency";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Database, GitBranch, ShieldCheck, Wrench, Zap } from "lucide-react";
 import { ProposedOutreachCard } from "./ProposedOutreachCard";
 import { getDecisionMaker, personalizeDraft } from "@/lib/outreach";
@@ -120,7 +118,6 @@ function PillarRadar({ signal }: { signal: IntelligenceSignal }) {
 }
 
 export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
-  const qc = useQueryClient();
   const [visibleSteps, setVisibleSteps] = useState(0);
   const [flying, setFlying] = useState(false);
 
@@ -155,27 +152,13 @@ export function AgentIntelligencePane({ signal, open, onOpenChange }: Props) {
   const personalizedBody = personalizeDraft(signal.draft_body, decisionMaker, companyName);
   const activePillars = Array.from(getActivePillars(signal));
 
-  const handleStage = async () => {
+  const handleStage = () => {
     setFlying(true);
-    // NOTE: We deliberately do NOT mark the signal as resolved in the DB.
-    // The feed must always stay full for the live demo. Instead, we update
-    // the recovery action status and emit a window event so the feed can
-    // hide this row locally for ~90s before it reappears.
-    const { error: actErr } = await supabase
-      .from("recovery_actions")
-      .update({ status: "staged" })
-      .eq("signal_id", signal.id);
-
-    if (actErr) {
-      toast.error("Could not stage Rescue Kit");
-      setFlying(false);
-      return;
-    }
-    toast.success("Rescue Kit routed to #revenue-alerts for approval", {
+    // The public demo never writes shared data or sends real outreach.
+    toast.success("Sample Rescue Kit approved", {
       description: `${companyName} · ${activePillars.join(" + ")} divergence flagged`,
     });
     window.dispatchEvent(new CustomEvent("fidion:signal-staged", { detail: { id: signal.id } }));
-    qc.invalidateQueries({ queryKey: ["recovery_actions"] });
     window.setTimeout(() => {
       setFlying(false);
       onOpenChange(false);
