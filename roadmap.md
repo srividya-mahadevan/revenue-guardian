@@ -1,6 +1,7 @@
 # Fidion surgical fixes
-- [ ] Apply exact final homepage, badge, KPI and funnel requirements.
-- [ ] Verify all contacts and approval flow, then publish to fidion.ca.
+- [x] Apply exact final homepage, badge, KPI and funnel requirements.
+- [x] Verify all eight contacts and approval flow.
+- [ ] Publish to fidion.ca after the user's decision on public-demo security findings.
 - [x] Fictionalize all demo customer data and source seeds.
 - [x] Align sample metrics, recent timestamps, and urgency scores.
 - [x] Add sample label and approved homepage copy.
